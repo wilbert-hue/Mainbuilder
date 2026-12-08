@@ -1,7 +1,7 @@
 /**
  * Per-brand footer and proof-point content.
  *
- * A dashboard carries one of three brands (see `logoChoice` in the store), and
+ * A dashboard carries one of four brands (see `logoChoice` in the store), and
  * everything below the charts — contact details, footer navigation, the
  * "Why …" strip, the credibility and accolades links — has to follow it. A
  * Worldwide Market Reports dashboard showing Coherent's footer reads as a
@@ -10,7 +10,7 @@
  * Link targets are taken from each brand's live site.
  */
 
-export type BrandId = 'coherent' | 'wmr' | 'mi'
+export type BrandId = 'coherent' | 'wmr' | 'mi' | 'stratagem'
 
 export interface BrandLink {
   label: string
@@ -31,6 +31,8 @@ export interface Brand {
   id: BrandId
   /** Full legal-ish name, used in prose. */
   name: string
+  /** Header logo, served from /public. Alt text is derived from `name`. */
+  logo: string
   /** Heading for the proof-point strip, e.g. "Why Coherent Market Insights?". */
   whyHeading: string
   site: string
@@ -52,12 +54,14 @@ export interface Brand {
 const CMI_SITE = 'https://www.coherentmarketinsights.com'
 const WMR_SITE = 'https://www.worldwidemarketreports.com'
 const MI_SITE = 'https://www.coherentmi.com'
+const STRATAGEM_SITE = 'https://www.stratagemmarketinsights.com'
 
 const abs = (site: string, path: string) => `${site}${path}`
 
 const COHERENT: Brand = {
   id: 'coherent',
   name: 'Coherent Market Insights',
+  logo: '/logo.png',
   whyHeading: 'Why Coherent Market Insights?',
   site: CMI_SITE,
   email: 'sales@coherentmarketinsights.com',
@@ -127,6 +131,7 @@ const COHERENT: Brand = {
 const WMR: Brand = {
   id: 'wmr',
   name: 'Worldwide Market Reports',
+  logo: '/wmr-logo.png',
   whyHeading: 'Why Worldwide Market Reports?',
   site: WMR_SITE,
   email: 'sales@worldwidemarketreports.com',
@@ -194,6 +199,7 @@ const WMR: Brand = {
 const MI: Brand = {
   id: 'mi',
   name: 'CoherentMI',
+  logo: '/mi-logo.png',
   whyHeading: 'Why CoherentMI?',
   site: MI_SITE,
   email: 'sales@coherentmi.com',
@@ -260,7 +266,71 @@ const MI: Brand = {
   copyright: '© 2026 CoherentMI. All Rights Reserved.',
 }
 
-const BRANDS: Record<BrandId, Brand> = { coherent: COHERENT, wmr: WMR, mi: MI }
+/**
+ * Stratagem Market Insights — a consulting brand of Worldwide Market Reports,
+ * as their own About page puts it. Everything here is taken verbatim from
+ * stratagemmarketinsights.com: the site publishes no certifications or
+ * accolades page, so both strips stay unclickable, as they do for WMR.
+ */
+const STRATAGEM: Brand = {
+  id: 'stratagem',
+  name: 'Stratagem Market Insights',
+  logo: '/stratagem-logo.png',
+  whyHeading: 'Why Stratagem Market Insights?',
+  site: STRATAGEM_SITE,
+  email: 'sales@stratagemmarketinsights.com',
+  phones: [
+    { country: 'U.S.', number: '+1-252-477-1362' },
+    { country: 'U.K.', number: '+44-203-957-8553' },
+    { country: 'Australia', number: '+61-8-7924-7805' },
+    { country: 'India', number: '+91-848-285-0837' },
+  ],
+  offices: [
+    {
+      heading: 'U.S. Office :',
+      address:
+        'Stratagem Market Insights, 533 Airport Boulevard, Suite 400, Burlingame, CA 94010, United States',
+    },
+    {
+      heading: 'Delivery Center (India) :',
+      address:
+        '403, 4th Floor, Bremen Business Center, Aundh, Pune, Maharashtra 411007, India',
+    },
+  ],
+  columns: [
+    {
+      heading: 'Menu',
+      links: [
+        { label: 'Home', href: abs(STRATAGEM_SITE, '/') },
+        { label: 'Latest Reports', href: abs(STRATAGEM_SITE, '/latest-market-research-reports') },
+        { label: 'News', href: abs(STRATAGEM_SITE, '/news') },
+        { label: 'Contact Us', href: abs(STRATAGEM_SITE, '/contact-us') },
+        { label: 'About Us', href: abs(STRATAGEM_SITE, '/about-us') },
+      ],
+    },
+    {
+      heading: 'Quick Links',
+      links: [
+        { label: 'Privacy Policy', href: abs(STRATAGEM_SITE, '/privacy-policy') },
+        { label: 'Disclaimer', href: abs(STRATAGEM_SITE, '/disclaimer') },
+        { label: 'Terms and Conditions', href: abs(STRATAGEM_SITE, '/terms-and-conditions') },
+        { label: 'Return Policy', href: abs(STRATAGEM_SITE, '/return-policy') },
+        { label: 'How to order', href: abs(STRATAGEM_SITE, '/how-to-order') },
+        { label: 'Format and Delivery', href: abs(STRATAGEM_SITE, '/format-and-delivery') },
+      ],
+    },
+  ],
+  socials: {
+    linkedin: 'https://www.linkedin.com/company/stratagem-market-insights-smi',
+    twitter: 'https://twitter.com/Stratagem_MI',
+    facebook: 'https://www.facebook.com/stratagemmarketinsights',
+  },
+  credibilityUrl: null,
+  accoladesUrl: null,
+  copyright: '© 2026 Stratagem Market Insights. All Rights Reserved.',
+}
+
+const BRANDS: Record<BrandId, Brand> = { coherent: COHERENT, wmr: WMR, mi: MI, stratagem: STRATAGEM }
 
 export function getBrand(id: string | null | undefined): Brand {
   return BRANDS[(id as BrandId) ?? 'coherent'] ?? COHERENT

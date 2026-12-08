@@ -85,7 +85,7 @@ export interface DashboardDocument {
   previewUnlocked?: boolean
   /** Offer only the geography each module reports on in the country strip */
   singleGeographyStrip?: boolean
-  logoChoice?: 'coherent' | 'wmr' | 'mi'
+  logoChoice?: 'coherent' | 'wmr' | 'mi' | 'stratagem'
   /** Renames the customer-intelligence module on this dashboard alone. */
   customerModuleLabel?: string | null
   /** Renames the strip above each scoped module on this dashboard alone. */

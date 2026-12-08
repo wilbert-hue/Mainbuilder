@@ -1441,7 +1441,7 @@ export default function DashboardBuilderPage() {
                 <div className="flex items-center gap-5 ml-6 flex-shrink-0">
                   {/* Logo selector */}
                   <div className="flex items-center gap-1 bg-slate-800 rounded-lg p-1">
-                    {(['coherent', 'mi', 'wmr'] as const).map((choice) => (
+                    {(['coherent', 'mi', 'wmr', 'stratagem'] as const).map((choice) => (
                       <button
                         key={choice}
                         type="button"
@@ -1452,7 +1452,7 @@ export default function DashboardBuilderPage() {
                             : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        {choice === 'coherent' ? 'Coherent' : choice === 'mi' ? 'Coherent MI' : 'WMR'}
+                        {choice === 'coherent' ? 'Coherent' : choice === 'mi' ? 'Coherent MI' : choice === 'wmr' ? 'WMR' : 'Stratagem'}
                       </button>
                     ))}
                   </div>

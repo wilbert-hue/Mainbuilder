@@ -488,7 +488,7 @@ export function DashboardShell({ readOnly = false }: Props) {
           <div className="mb-6 flex items-center justify-between gap-4">
             <div className="flex-shrink-0">
               <a href={brand.site} target="_blank" rel="noopener noreferrer" title={brand.name}>
-                <Image src={logoChoice === 'wmr' ? '/wmr-logo.png' : logoChoice === 'mi' ? '/mi-logo.png' : '/logo.png'} alt={logoChoice === 'wmr' ? 'Worldwide Market Reports Logo' : logoChoice === 'mi' ? 'Coherent MI Logo' : 'Coherent Market Insights Logo'} width={150} height={60} unoptimized className="h-auto w-auto max-w-[150px]" priority />
+                <Image src={brand.logo} alt={`${brand.name} Logo`} width={150} height={60} unoptimized className="h-auto w-auto max-w-[150px]" priority />
               </a>
             </div>
             <div className="flex-1 flex justify-center">
@@ -566,7 +566,7 @@ export function DashboardShell({ readOnly = false }: Props) {
         <div className="mb-6 flex items-center justify-between gap-4">
           <div className="flex-shrink-0">
             <a href={brand.site} target="_blank" rel="noopener noreferrer" title={brand.name}>
-              <Image src={logoChoice === 'wmr' ? '/wmr-logo.png' : logoChoice === 'mi' ? '/mi-logo.png' : '/logo.png'} alt={logoChoice === 'wmr' ? 'Worldwide Market Reports Logo' : logoChoice === 'mi' ? 'Coherent MI Logo' : 'Coherent Market Insights Logo'} width={150} height={60} unoptimized className="h-auto w-auto max-w-[150px]" priority />
+              <Image src={brand.logo} alt={`${brand.name} Logo`} width={150} height={60} unoptimized className="h-auto w-auto max-w-[150px]" priority />
             </a>
           </div>
           <div className="flex-1 flex justify-center">
