@@ -335,3 +335,8 @@ const BRANDS: Record<BrandId, Brand> = { coherent: COHERENT, wmr: WMR, mi: MI, s
 export function getBrand(id: string | null | undefined): Brand {
   return BRANDS[(id as BrandId) ?? 'coherent'] ?? COHERENT
 }
+
+/** Whether a stored value names a brand the platform knows. */
+export function isBrandId(id: unknown): id is BrandId {
+  return typeof id === 'string' && id in BRANDS
+}

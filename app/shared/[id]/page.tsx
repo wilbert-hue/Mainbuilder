@@ -10,6 +10,7 @@ import { parseIntelligenceCuts, parseIntelligenceSheet } from '@/lib/intelligenc
 import { reviveBuyerSurvey } from '@/lib/buyer-survey-types'
 import { reviveQuadrantReport } from '@/lib/quadrant-types'
 import { parseTradeTables } from '@/lib/trade-tables'
+import { isBrandId } from '@/lib/brand'
 
 export default function SharedDashboardPage() {
   const params = useParams()
@@ -112,7 +113,7 @@ export default function SharedDashboardPage() {
       setStaticDistributorProp1(snapshot.staticDistributorProp1 || false)
       setPreviewUnlocked(snapshot.previewUnlocked || false)
       setSingleGeographyStrip(snapshot.singleGeographyStrip || false)
-      setLogoChoice((snapshot.logoChoice === 'wmr' || snapshot.logoChoice === 'mi') ? snapshot.logoChoice : 'coherent')
+      setLogoChoice(isBrandId(snapshot.logoChoice) ? snapshot.logoChoice : 'coherent')
 
       setStatus('ready')
     } catch (err) {
