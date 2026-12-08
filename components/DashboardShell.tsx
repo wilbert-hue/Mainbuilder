@@ -372,7 +372,15 @@ export function DashboardShell({ readOnly = false }: Props) {
 
   /** Market name on top; a loaded survey adds the module list beneath it. */
   const headingTitle = dashboardName || 'Market Analysis'
-  const headingSubtitle = suiteSubtitle(hasB2bSurvey)
+  /** Only the modules this dashboard actually carries get named. */
+  const suiteModules = {
+    customer: hasCustomerWorkbook,
+    distributor: hasDistributorWorkbook,
+    vendor: hasQuadrant,
+    b2b: hasB2bSurvey,
+    outlook: hasMarketData,
+  }
+  const headingSubtitle = suiteSubtitle(suiteModules)
 
   const visibleCharts = getChartsForGroup(selectedChartGroup)
 
@@ -494,8 +502,8 @@ export function DashboardShell({ readOnly = false }: Props) {
             <div className="flex-1 flex justify-center">
               <div className="text-center">
                 <h1 className="text-xl lg:text-2xl font-bold text-black leading-snug">{dashboardName || headingLabel}</h1>
-                {suiteSubtitle(hasB2bSurvey) && (
-                  <p className="mt-1 text-xs lg:text-sm text-gray-600">{suiteSubtitle(hasB2bSurvey)}</p>
+                {headingSubtitle && (
+                  <p className="mt-1 text-xs lg:text-sm text-gray-600">{headingSubtitle}</p>
                 )}
               </div>
             </div>
