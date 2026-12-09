@@ -154,6 +154,8 @@ interface PropositionData {
   notes?: string[]
   /** Parsed METHODOLOGY block, when the source sheet opens with one. */
   methodology?: MethodologySection[]
+  /** Columns the source sheet marked out, as indexes into `headers`. */
+  highlightColumns?: number[]
 }
 
 type TabType = 'prop1' | 'prop2' | 'prop3'
@@ -242,6 +244,16 @@ const PROCUREMENT_PALETTE = [
 ]
 
 /**
+ * The highlight a source workbook marks a column with: a strong yellow on the
+ * column name and a pale wash down the column, so the mark reads at a glance
+ * without making the values themselves hard to read.
+ */
+const HIGHLIGHT_TONE = {
+  head: { backgroundColor: '#FFF200', color: '#1F2937', borderColor: '#D9CE00' },
+  cell: { backgroundColor: '#FFFCD9', borderColor: '#EFE59A' },
+}
+
+/**
  * One shared dashboard shows a lock where these columns are blank, instead of
  * the usual em dash. Scoped to that link by request — every other dashboard
  * keeps the dash, so widen this only if the client asks for it elsewhere.
@@ -311,6 +323,17 @@ function PropositionTableDashboard({
       cell: { backgroundColor: tone.cell, borderColor: tone.border },
     }
   }
+  /**
+   * Columns the source sheet marked out, resolved to their names here: the
+   * header list below can be filtered, and a stored index would then shift
+   * the highlight onto a neighbouring column.
+   */
+  const highlighted = new Set(
+    (data.highlightColumns ?? [])
+      .map((i) => rawHeaders[i])
+      .filter((h): h is string => typeof h === 'string')
+  )
+  const isHighlightColumn = (header: string) => highlighted.has(header)
   const hidden = HIDDEN_COLUMNS[intelligenceSource]
   // Banded headers carry colSpans tied to the full column list, so dropping a
   // column there would misalign the band — leave those sheets untouched.
@@ -417,7 +440,15 @@ function PropositionTableDashboard({
                 <th
                   key={index}
                   className="bg-sky-100 px-3 py-2.5 text-left text-xs font-semibold border-b border-r last:border-r-0 min-w-[11rem] max-w-[16rem] border-sky-200/80"
-                  style={isAccentColumn(index) ? accentTone(index).head : undefined}
+                  // A marked column keeps its highlight even where the band it
+                  // sits in is tinted, so the mark is not lost to the group.
+                  style={
+                    isHighlightColumn(header)
+                      ? HIGHLIGHT_TONE.head
+                      : isAccentColumn(index)
+                        ? accentTone(index).head
+                        : undefined
+                  }
                   title={transformHeader(header, currency)}
                 >
                   {transformHeader(header, currency)}
@@ -435,7 +466,13 @@ function PropositionTableDashboard({
                   <td
                     key={colIndex}
                     className="px-3 py-2.5 text-sm text-slate-800 border-b border-slate-100 border-r last:border-r-0 align-top min-w-[11rem] max-w-[18rem] border-slate-100/80"
-                    style={isAccentColumn(colIndex) ? accentTone(colIndex).cell : undefined}
+                    style={
+                      isHighlightColumn(header)
+                        ? HIGHLIGHT_TONE.cell
+                        : isAccentColumn(colIndex)
+                          ? accentTone(colIndex).cell
+                          : undefined
+                    }
                   >
                     {isRowNumberColumn(String(header)) ? (
                       <span>{rowIndex + 1}</span>

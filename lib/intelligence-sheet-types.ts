@@ -59,6 +59,14 @@ export interface IntelligenceSheetData {
   notes?: string[]
   /** Parsed METHODOLOGY block, when the sheet opens with one. */
   methodology?: MethodologySection[]
+  /**
+   * Columns to draw in the highlight colour, as indexes into `headers`.
+   *
+   * A source workbook sometimes marks one column out in yellow — the figure
+   * the client wants read first. The upload drops cell fills, so the mark is
+   * carried here instead and the table paints it back.
+   */
+  highlightColumns?: number[]
 }
 
 /** Validate API/Mongo payload before hydrating the client store. */
@@ -79,7 +87,19 @@ export function parseIntelligenceSheet(data: unknown): IntelligenceSheetData | n
       ? (d.notes as unknown[]).filter((n): n is string => typeof n === 'string' && n.trim() !== '')
       : undefined,
     methodology: parseMethodology(d.methodology),
+    highlightColumns: parseHighlightColumns(d.highlightColumns),
   }
+}
+
+/** Column indexes to highlight, dropping anything that is not one. */
+export function parseHighlightColumns(value: unknown): number[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const out = [
+    ...new Set(
+      value.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0)
+    ),
+  ].sort((a, b) => a - b)
+  return out.length > 0 ? out : undefined
 }
 
 /** Validate a stored methodology block, dropping anything malformed. */
