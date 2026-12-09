@@ -1,11 +1,11 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { findIntelligenceCut } from '@/lib/intelligence-sheet-types'
 import { useSelectedCountry } from '@/components/CountryGate'
 import { usePathname } from 'next/navigation'
 import { useDashboardStore } from '@/lib/store'
-import { Building2, Users } from 'lucide-react'
+import { Building2, Users, ChevronDown } from 'lucide-react'
 import { AccessDataCell, contactFieldOf } from './AccessDataCell'
 import {
   buildStaticCustomerTemplate,
@@ -244,6 +244,65 @@ const PROCUREMENT_PALETTE = [
 ]
 
 /**
+ * A directory cell, cut to three lines until the reader opens it.
+ *
+ * Long values — a country list, a business description — used to end in an
+ * ellipsis with the rest reachable only through the browser's tooltip, which
+ * cannot be selected or copied. The control opens the cell in place instead.
+ *
+ * It appears only where the text is genuinely cut. Whether it is depends on
+ * the column's rendered width, not on how long the string is, so the element
+ * is measured; a column wide enough for its longest value would otherwise
+ * carry a button that does nothing.
+ */
+function ExpandableCell({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  const [clamped, setClamped] = useState(false)
+  const ref = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    // Only meaningful while collapsed — open, the element is its own full height.
+    const measure = () => {
+      if (!open) setClamped(el.scrollHeight - el.clientHeight > 1)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [open, text])
+
+  return (
+    <div className="flex items-start gap-1">
+      <span
+        ref={ref}
+        className={open ? 'whitespace-pre-wrap break-words' : 'line-clamp-3'}
+        // Open, the text is on screen in full; a tooltip repeating it only
+        // gets in the way of selecting it.
+        title={open ? undefined : text}
+      >
+        {text}
+      </span>
+      {(clamped || open) && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-label={open ? 'Show less' : 'Show full text'}
+          title={open ? 'Show less' : 'Show full text'}
+          className="mt-0.5 shrink-0 rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700"
+        >
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
  * The highlight a source workbook marks a column with: a strong yellow on the
  * column name and a pale wash down the column, so the mark reads at a glance
  * without making the values themselves hard to read.
@@ -478,9 +537,9 @@ function PropositionTableDashboard({
                       <span>{rowIndex + 1}</span>
                     ) : !(locksEnabled && isPlaceholderValue(String(cellValueOf(row, header) ?? ''))) &&
                       !isEmptyCell(row[header], lockBlankColumns && isLockedColumn(String(header))) ? (
-                      <span className="line-clamp-3" title={renderCellValue(header, cellValueOf(row, header), currency)}>
-                        {renderCellValue(header, cellValueOf(row, header), currency)}
-                      </span>
+                      <ExpandableCell
+                        text={renderCellValue(header, cellValueOf(row, header), currency)}
+                      />
                     ) : templateMode ||
                       (locksEnabled && isPlaceholderValue(String(cellValueOf(row, header) ?? ''))) ||
                       (lockBlankColumns && isLockedColumn(String(header))) ? (
