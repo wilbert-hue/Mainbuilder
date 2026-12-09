@@ -95,6 +95,15 @@ export interface DashboardDocument {
   distributorScope?: string | null
   /** Extra directories, one per geography a market was researched in. */
   intelligenceCuts?: unknown
+  /**
+   * Sibling markets reachable from this dashboard's own switcher.
+   *
+   * A study that covers several related markets is delivered as one link: each
+   * market stays its own document, with its own modules and its own share URL,
+   * and every document carries the same list so the reader can move between
+   * them without going back for another link.
+   */
+  relatedMarkets?: Array<{ name: string; id: string }>
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -111,11 +120,11 @@ export function newDashboardId(): string {
   return generateId()
 }
 
-const VALID_ID_RE = /^[0-9a-f]{24}$/
 
-export function isValidDashboardId(id: unknown): id is string {
-  return typeof id === 'string' && VALID_ID_RE.test(id)
-}
+// Defined beside the slug helpers so the browser can validate an id without
+// pulling this module — and the MongoDB driver — into the client bundle.
+export { isValidDashboardId } from './dashboard-slug'
+import { isValidDashboardId } from './dashboard-slug'
 
 async function getCollection() {
   const client = await getMongoClient()

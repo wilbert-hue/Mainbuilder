@@ -10,6 +10,7 @@ import { cacheSet, cacheInvalidate } from '@/lib/slave-cache'
 import { getPublicAppOrigin } from '@/lib/app-origin'
 import { parseIntelligenceSheet, parseIntelligenceCuts } from '@/lib/intelligence-sheet-types'
 import { parseTradeTables } from '@/lib/trade-tables'
+import { parseRelatedMarkets } from '@/lib/related-markets'
 import { getPublicMongoErrorMessage } from '@/lib/mongo-errors'
 import { getMongoUri } from '@/lib/mongo-config'
 import {
@@ -149,6 +150,7 @@ export async function POST(request: NextRequest) {
       singleGeographyStrip: body.singleGeographyStrip === true,
       logoChoice: (['wmr', 'mi', 'stratagem'].includes(body.logoChoice as string) ? body.logoChoice : 'coherent') as 'coherent' | 'wmr' | 'mi' | 'stratagem',
       intelligenceCuts: parseIntelligenceCuts(body.intelligenceCuts),
+      relatedMarkets: parseRelatedMarkets(body.relatedMarkets),
       customerScope: typeof body.customerScope === 'string' && body.customerScope.trim() ? body.customerScope.trim().slice(0, 40) : null,
       distributorScope: typeof body.distributorScope === 'string' && body.distributorScope.trim() ? body.distributorScope.trim().slice(0, 40) : null,
       geographyStripLabel:

@@ -11,6 +11,8 @@ import { reviveBuyerSurvey } from '@/lib/buyer-survey-types'
 import { reviveQuadrantReport } from '@/lib/quadrant-types'
 import { parseTradeTables } from '@/lib/trade-tables'
 import { isBrandId } from '@/lib/brand'
+import { parseRelatedMarkets, type RelatedMarket } from '@/lib/related-markets'
+import { slugifyDashboardName } from '@/lib/dashboard-slug'
 
 export default function SharedDashboardPage() {
   const params = useParams()
@@ -57,10 +59,14 @@ export default function SharedDashboardPage() {
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [errorMsg, setErrorMsg] = useState('')
+  /** Sibling markets, and which of them is on screen. */
+  const [relatedMarkets, setRelatedMarkets] = useState<RelatedMarket[]>([])
+  const [activeId, setActiveId] = useState(id)
+  const [switching, setSwitching] = useState(false)
 
-  async function load() {
+  async function load(targetId: string) {
     try {
-      const res = await fetch(`/api/dashboards/${id}`)
+      const res = await fetch(`/api/dashboards/${targetId}`)
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
@@ -114,6 +120,8 @@ export default function SharedDashboardPage() {
       setPreviewUnlocked(snapshot.previewUnlocked || false)
       setSingleGeographyStrip(snapshot.singleGeographyStrip || false)
       setLogoChoice(isBrandId(snapshot.logoChoice) ? snapshot.logoChoice : 'coherent')
+      setRelatedMarkets(parseRelatedMarkets(snapshot.relatedMarkets))
+      setActiveId(targetId)
 
       setStatus('ready')
     } catch (err) {
@@ -129,9 +137,28 @@ export default function SharedDashboardPage() {
       setStatus('error')
       return
     }
-    load()
+    load(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  /**
+   * Switch markets in place. Each market is its own document, so this is a
+   * fetch and a re-hydrate rather than a navigation — the reader keeps their
+   * place on the page, and the address bar is rewritten so the link they copy
+   * points at the market they are actually looking at.
+   */
+  async function switchMarket(market: RelatedMarket) {
+    if (market.id === activeId || switching) return
+    setSwitching(true)
+    try {
+      await load(market.id)
+      const slug = `${slugifyDashboardName(market.name)}--${market.id}`
+      window.history.replaceState(null, '', `/shared/${slug}`)
+      window.scrollTo({ top: 0 })
+    } finally {
+      setSwitching(false)
+    }
+  }
 
   if (status === 'loading') {
     return (
@@ -163,5 +190,37 @@ export default function SharedDashboardPage() {
   }
 
   // Pass readOnly so the "Dashboard Builder" button is hidden for clients
-  return <DashboardShell readOnly />
+  return (
+    <>
+      {relatedMarkets.length > 1 && (
+        <div className="sticky top-0 z-50 border-b border-gray-200 bg-white/95 backdrop-blur">
+          <div className="container mx-auto flex flex-wrap items-center gap-2 px-6 py-2.5">
+            <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+              Market
+            </span>
+            {relatedMarkets.map((market) => {
+              const isActive = market.id === activeId
+              return (
+                <button
+                  key={market.id}
+                  type="button"
+                  onClick={() => switchMarket(market)}
+                  disabled={switching}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-wait ${
+                    isActive
+                      ? 'bg-blue-600 text-white'
+                      : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                  }`}
+                >
+                  {market.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+      <DashboardShell readOnly />
+    </>
+  )
 }

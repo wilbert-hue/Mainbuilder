@@ -40,3 +40,13 @@ export function dashboardIdFromParam(param: string | null | undefined): string {
   const match = raw.match(new RegExp(`(${ID_RE.source})$`, 'i'))
   return match ? match[1] : raw
 }
+
+/**
+ * Whether a value is a well-formed dashboard id.
+ *
+ * Lives here rather than beside the Mongo helpers so that client code can
+ * validate an id without pulling the database driver into the browser bundle.
+ */
+export function isValidDashboardId(id: unknown): id is string {
+  return typeof id === 'string' && /^[0-9a-f]{24}$/.test(id)
+}
