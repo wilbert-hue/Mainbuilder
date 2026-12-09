@@ -341,13 +341,19 @@ export function DashboardShell({ readOnly = false }: Props) {
   }
 
   const GLOBAL_AND_INDIA = ['Global', 'India']
+  /**
+   * A demo dashboard is generated from its market name alone, so no second
+   * researched cut exists behind it. Offering a locked one there would
+   * advertise data that was never produced.
+   */
+  const isDemoDashboard = showDemoQuadrant || showDemoB2bSurvey || showDemoB2cSurvey
   const countriesFor = (key: string) => {
     const own = regionsOfModule(key)
     if (own.length) return own
     const scope = scopeFor(key)
     // A dashboard that has no second cut to sell says so by offering only the
     // one it reports on, rather than showing a locked cut beside it.
-    if (singleGeographyStrip) return [scope]
+    if (singleGeographyStrip || isDemoDashboard) return [scope]
     return GLOBAL_AND_INDIA.some((g) => g.toLowerCase() === scope.toLowerCase())
       ? GLOBAL_AND_INDIA
       : [scope]
