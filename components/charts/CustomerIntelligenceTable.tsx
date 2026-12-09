@@ -377,7 +377,10 @@ function PropositionTableDashboard({
             are separated with zero spacing because a collapsed border belongs
             to the table, not the cell, so it stays behind when one sticks. */}
         <table className="min-w-full border-separate border-spacing-0">
-          <thead className="sticky top-0 z-30">
+          {/* Above the body rows, but below the dashboard's own sticky chart
+              toolbar (z-30) — at the same level this header won on DOM order
+              and painted over the tab strip. */}
+          <thead className="sticky top-0 z-10">
             {parentHeaders && parentHeaders.length > 0 && (
               <tr className="bg-slate-700 text-white">
                 {parentHeaders.map((ph, index) => {
