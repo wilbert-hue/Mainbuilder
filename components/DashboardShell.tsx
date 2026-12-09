@@ -329,16 +329,21 @@ export function DashboardShell({ readOnly = false }: Props) {
    * scope: a market researched twice carries a second cut, and that cut is
    * open rather than paywalled.
    */
-  const openFor = (key: string) => {
-    const source =
-      key === 'distributor-intelligence' || key === 'intelligence-distributor'
-        ? 'distributor'
-        : key === 'customer-intelligence' || key === 'intelligence-customer'
-          ? 'customer'
-          : null
-    const cuts = source ? intelligenceCuts.filter((c) => c.source === source).map((c) => c.scope) : []
-    return [...regionsOfModule(key), ...cuts]
+  /** The directory source a module reads from, where it is one of the two. */
+  const sourceOfModule = (key: string) =>
+    key === 'distributor-intelligence' || key === 'intelligence-distributor'
+      ? 'distributor'
+      : key === 'customer-intelligence' || key === 'intelligence-customer'
+        ? 'customer'
+        : null
+
+  /** The scopes this module carries a second directory for. */
+  const cutScopesFor = (key: string) => {
+    const source = sourceOfModule(key)
+    return source ? intelligenceCuts.filter((c) => c.source === source).map((c) => c.scope) : []
   }
+
+  const openFor = (key: string) => [...regionsOfModule(key), ...cutScopesFor(key)]
 
   const GLOBAL_AND_INDIA = ['Global', 'India']
   /**
@@ -351,6 +356,12 @@ export function DashboardShell({ readOnly = false }: Props) {
     const own = regionsOfModule(key)
     if (own.length) return own
     const scope = scopeFor(key)
+    // A market researched in several cuts lists every one of them: each holds
+    // its own directory, and the strip is the only way to reach the others.
+    // Without this the stored cuts were open but unreachable — the strip
+    // offered the primary scope alone.
+    const cuts = cutScopesFor(key)
+    if (cuts.length) return [...new Set([scope, ...cuts])]
     // A dashboard that has no second cut to sell says so by offering only the
     // one it reports on, rather than showing a locked cut beside it.
     if (singleGeographyStrip || isDemoDashboard) return [scope]
