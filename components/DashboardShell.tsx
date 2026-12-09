@@ -37,7 +37,7 @@ import { getChartsForGroup, tradeTableIdOf } from '@/lib/chart-groups'
 import { suiteSubtitle } from '@/lib/dashboard-title'
 import { getBrand } from '@/lib/brand'
 import { Lightbulb, X, Layers, LayoutGrid, Settings } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import { Footer } from '@/components/Footer'
 import { CredibilitySection } from '@/components/CredibilitySection'
 import { AccoladesSection } from '@/components/AccoladesSection'
@@ -96,6 +96,19 @@ function MaybeCountryGate({
     <>{children}</>
   )
 }
+
+/**
+ * One shared dashboard lists every researched cut in its geography strip,
+ * rather than the primary scope alone.
+ *
+ * A dashboard can hold several directories for one module — Hardware,
+ * Software and Services on the smart transformer study. They are all marked
+ * open, so none is paywalled, but only the primary scope gets a tab, which
+ * leaves the rest stored and unreachable. Scoped to that link by request;
+ * every other dashboard keeps the single tab, so widen this only when a
+ * client asks for it elsewhere.
+ */
+const MULTI_CUT_STRIP_DASHBOARD_ID = 'c278fda4310f1f3fa7d786d0'
 
 /** In-chart dummy-data alert. Market-analysis charts only. */
 function DemoBadge() {
@@ -345,6 +358,10 @@ export function DashboardShell({ readOnly = false }: Props) {
 
   const openFor = (key: string) => [...regionsOfModule(key), ...cutScopesFor(key)]
 
+  // Scoped to one shared link; see MULTI_CUT_STRIP_DASHBOARD_ID.
+  const pathname = usePathname()
+  const listsEveryCut = !!pathname?.includes(MULTI_CUT_STRIP_DASHBOARD_ID)
+
   const GLOBAL_AND_INDIA = ['Global', 'India']
   /**
    * A demo dashboard is generated from its market name alone, so no second
@@ -358,9 +375,10 @@ export function DashboardShell({ readOnly = false }: Props) {
     const scope = scopeFor(key)
     // A market researched in several cuts lists every one of them: each holds
     // its own directory, and the strip is the only way to reach the others.
-    // Without this the stored cuts were open but unreachable — the strip
-    // offered the primary scope alone.
-    const cuts = cutScopesFor(key)
+    // Without this the stored cuts are open but unreachable — the strip
+    // offers the primary scope alone. Scoped to one shared link by request;
+    // see MULTI_CUT_STRIP_DASHBOARD_ID.
+    const cuts = listsEveryCut ? cutScopesFor(key) : []
     if (cuts.length) return [...new Set([scope, ...cuts])]
     // A dashboard that has no second cut to sell says so by offering only the
     // one it reports on, rather than showing a locked cut beside it.
