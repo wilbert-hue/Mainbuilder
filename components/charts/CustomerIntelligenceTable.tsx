@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { findIntelligenceCut } from '@/lib/intelligence-sheet-types'
 import { useSelectedCountry } from '@/components/CountryGate'
 import { usePathname } from 'next/navigation'
@@ -292,6 +292,32 @@ function PropositionTableDashboard({
   const locksEnabled = useLocksEnabled()
   const templateMode = templateModeProp && locksEnabled
   const lockBlankColumns = lockBlankColumnsProp && locksEnabled
+  /**
+   * The column names stay in view while the directory is scrolled.
+   *
+   * They stick inside the table's own scroll box rather than to the viewport:
+   * the table scrolls sideways, and a horizontal scroll container cannot also
+   * carry a header that sticks to the page. Scrolling the box keeps the names
+   * aligned over their columns in both directions.
+   *
+   * When the table has a band row above the column names, the names sit below
+   * it, so their offset is that row's measured height rather than a guess at
+   * it — the bands wrap at narrow widths.
+   */
+  const bandRowRef = useRef<HTMLTableRowElement>(null)
+  const [bandHeight, setBandHeight] = useState(0)
+  useEffect(() => {
+    const row = bandRowRef.current
+    if (!row) {
+      setBandHeight(0)
+      return
+    }
+    const measure = () => setBandHeight(row.getBoundingClientRect().height)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [data.parentHeaders])
   const rawHeaders = data.headers?.length ? data.headers : Object.keys(data.rows[0] || {})
   const parentHeaders = data.parentHeaders
   // Columns under the last band are the procurement group; they get their own
@@ -368,11 +394,16 @@ function PropositionTableDashboard({
         </div>
       )}
 
-      <div className="overflow-x-auto">
-        <table className="min-w-full border-collapse">
+      {/* Bounded so the directory scrolls under its own header rather than
+          running the page down past it. */}
+      <div className="overflow-auto max-h-[75vh]">
+        {/* Separated borders with no spacing: a collapsed border belongs to the
+            table rather than the cell, so it stays behind when a header cell
+            sticks. Spacing of zero keeps this looking the same as before. */}
+        <table className="min-w-full border-separate border-spacing-0">
           {parentHeaders && parentHeaders.length > 0 && (
             <thead>
-              <tr className="bg-slate-700 text-white">
+              <tr ref={bandRowRef} className="bg-slate-700 text-white">
                 {parentHeaders.map((ph, index) => {
                   const accent = parentHeaders.length > 1 && index === parentHeaders.length - 1
                   // An unnamed band painted a bare dark strip above the column
@@ -383,12 +414,12 @@ function PropositionTableDashboard({
                       key={index}
                       colSpan={ph.colSpan}
                       title={ph.name?.trim() || undefined}
-                      className={`px-3 align-middle text-xs font-semibold uppercase tracking-wide border-r last:border-r-0 ${
+                      className={`sticky top-0 z-30 px-3 align-middle text-xs font-semibold uppercase tracking-wide border-r last:border-r-0 ${
                         blank
                           ? 'p-0 bg-sky-100 border-sky-200/80'
                           : accent
                           ? 'py-2 text-left bg-[#7c5a12] text-amber-50 border-amber-700'
-                          : 'py-2 text-left border-slate-600'
+                          : 'py-2 text-left bg-slate-700 border-slate-600'
                       }`}
                     >
                       {/* A band can be wider than the viewport, so its label
@@ -404,12 +435,12 @@ function PropositionTableDashboard({
             </thead>
           )}
           <thead>
-            <tr className="bg-sky-100 text-slate-900 border-b border-sky-200">
+            <tr className="bg-sky-100 text-slate-900">
               {headers.map((header, index) => (
                 <th
                   key={index}
-                  className="px-3 py-2.5 text-left text-xs font-semibold border-r last:border-r-0 min-w-[11rem] max-w-[16rem] border-sky-200/80"
-                  style={isAccentColumn(index) ? accentTone(index).head : undefined}
+                  className="sticky z-20 bg-sky-100 px-3 py-2.5 text-left text-xs font-semibold border-b border-r last:border-r-0 min-w-[11rem] max-w-[16rem] border-sky-200/80"
+                  style={{ top: bandHeight, ...(isAccentColumn(index) ? accentTone(index).head : {}) }}
                   title={transformHeader(header, currency)}
                 >
                   {transformHeader(header, currency)}
