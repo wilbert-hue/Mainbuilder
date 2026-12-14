@@ -23,6 +23,7 @@ import { WaterfallChart } from '@/components/charts/WaterfallChart'
 import { D3BubbleChartIndependent } from '@/components/charts/D3BubbleChartIndependent'
 import { CompetitiveIntelligence } from '@/components/charts/CompetitiveIntelligence'
 import { IntelligenceDatabaseViews } from '@/components/charts/IntelligenceDatabaseViews'
+import { CustomerIntelligenceTable } from '@/components/charts/CustomerIntelligenceTable'
 import { BuyerSurveyView } from '@/components/charts/BuyerSurveyView'
 import { QuadrantView } from '@/components/charts/QuadrantView'
 import { TaxonomyView } from '@/components/charts/TaxonomyView'
@@ -59,6 +60,7 @@ type ActiveTab =
   | 'competitive-intelligence'
   | 'customer-intelligence'
   | 'distributor-intelligence'
+  | 'raw-material-suppliers'
   | 'pricing-bar'
   | 'pricing-line'
   | 'pricing-heatmap'
@@ -110,6 +112,9 @@ function MaybeCountryGate({
  */
 const MULTI_CUT_STRIP_DASHBOARD_ID = 'c278fda4310f1f3fa7d786d0'
 
+/** What the upstream directory is called everywhere it appears. */
+const RAW_MATERIAL_LABEL = 'Raw Material Supplier Landscape'
+
 /** In-chart dummy-data alert. Market-analysis charts only. */
 function DemoBadge() {
   return <DemoDataNote className="mb-4" />
@@ -128,6 +133,7 @@ export function DashboardShell({ readOnly = false }: Props) {
     distributorRawIntelligenceData,
     distributorProposition2Data,
     distributorProposition3Data,
+    rawMaterialSupplierData,
     intelligenceType,
     pricingAnalysisData,
     showDemoNote,
@@ -174,6 +180,9 @@ export function DashboardShell({ readOnly = false }: Props) {
     distributorProposition3Data?.rows?.length ||
     staticDistributorProp1
   )
+
+  /** The upstream directory, present only where its rows are. */
+  const hasRawMaterialSuppliers = !!rawMaterialSupplierData?.rows?.length
 
   const hasUploadedB2bSurvey = !!b2bSurveyData?.segments?.length
   /**
@@ -423,6 +432,7 @@ export function DashboardShell({ readOnly = false }: Props) {
   const STANDALONE_CHARTS = [
     'customer-intelligence',
     'distributor-intelligence',
+    'raw-material-suppliers',
     'b2b-survey',
     'b2c-survey',
     'coherent-quadrant',
@@ -432,6 +442,7 @@ export function DashboardShell({ readOnly = false }: Props) {
     if (!hasMarketData && !STANDALONE_CHARTS.includes(chartId)) {
       return false
     }
+    if (chartId === 'raw-material-suppliers' && !hasRawMaterialSuppliers) return false
     if (chartId === 'b2b-survey' && !hasB2bSurvey) return false
     if (chartId === 'b2c-survey' && !hasB2cSurvey) return false
     if (chartId === 'coherent-quadrant' && !hasQuadrant) return false
@@ -449,6 +460,7 @@ export function DashboardShell({ readOnly = false }: Props) {
     'competitive-intelligence': 'competitive-intelligence',
     'customer-intelligence': 'customer-intelligence',
     'distributor-intelligence': 'distributor-intelligence',
+    'raw-material-suppliers': 'raw-material-suppliers',
     'pricing-grouped-bar': 'pricing-bar',
     'pricing-multi-line': 'pricing-line',
     'pricing-heatmap': 'pricing-heatmap',
@@ -483,7 +495,10 @@ export function DashboardShell({ readOnly = false }: Props) {
   // Also covers survey-only dashboards: without market data the full dashboard
   // below has no KPIs or filters to render, so standalone datasets get their own
   // lightweight shell with a tab per available dataset.
-  if (!hasMarketData && (hasCustomerWorkbook || hasDistributorWorkbook || hasAnySurvey)) {
+  if (
+    !hasMarketData &&
+    (hasCustomerWorkbook || hasDistributorWorkbook || hasRawMaterialSuppliers || hasAnySurvey)
+  ) {
     // "Channel Partners" on a technology market, "Distributors" elsewhere.
     const distributorLabel = distributorShortLabel(dashboardName)
     const customerLabel = customerModuleLabel(customerLabelOverride)
@@ -507,6 +522,9 @@ export function DashboardShell({ readOnly = false }: Props) {
         : []),
       ...(hasDistributorWorkbook
         ? [{ key: 'intelligence-distributor', label: distributorLabel }]
+        : []),
+      ...(hasRawMaterialSuppliers
+        ? [{ key: 'raw-material-suppliers', label: RAW_MATERIAL_LABEL }]
         : []),
       ...(hasB2bSurvey ? [{ key: 'b2b-survey', label: 'Voice of Customer - B2B' }] : []),
       ...(hasB2cSurvey ? [{ key: 'b2c-survey', label: 'Voice of Customer - B2C' }] : []),
@@ -585,6 +603,12 @@ export function DashboardShell({ readOnly = false }: Props) {
                 )}
                 {activePanel === 'intelligence-distributor' && (
                   <IntelligenceDatabaseViews preferredSource="distributor" />
+                )}
+                {activePanel === 'raw-material-suppliers' && (
+                  <CustomerIntelligenceTable
+                    intelligenceSource="rawmaterial"
+                    title={RAW_MATERIAL_LABEL}
+                  />
                 )}
                 {activePanel === 'b2b-survey' && <BuyerSurveyView kind="b2b" />}
                 {activePanel === 'b2c-survey' && <BuyerSurveyView kind="b2c" />}
@@ -740,6 +764,7 @@ export function DashboardShell({ readOnly = false }: Props) {
                         {isChartVisible('bubble') && <button onClick={() => setActiveTab('bubble')} className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'bubble' ? 'border-blue-500 text-blue-600' : 'border-transparent text-black hover:text-black hover:border-gray-300'}`}>Bubble Chart</button>}
                         {isChartVisible('customer-intelligence') && <button onClick={() => setActiveTab('customer-intelligence')} className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'customer-intelligence' ? 'border-blue-500 text-blue-600' : 'border-transparent text-black hover:text-black hover:border-gray-300'}`}>{customerModuleLabel(customerLabelOverride)}</button>}
                         {isChartVisible('distributor-intelligence') && <button onClick={() => setActiveTab('distributor-intelligence')} className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'distributor-intelligence' ? 'border-blue-500 text-blue-600' : 'border-transparent text-black hover:text-black hover:border-gray-300'}`}>{distributorShortLabel(dashboardName)}</button>}
+                        {isChartVisible('raw-material-suppliers') && <button onClick={() => setActiveTab('raw-material-suppliers')} className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'raw-material-suppliers' ? 'border-blue-500 text-blue-600' : 'border-transparent text-black hover:text-black hover:border-gray-300'}`}>{RAW_MATERIAL_LABEL}</button>}
                         {isChartVisible('pricing-grouped-bar') && <button onClick={() => setActiveTab('pricing-bar')} className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'pricing-bar' ? 'border-blue-500 text-blue-600' : 'border-transparent text-black hover:text-black hover:border-gray-300'}`}>Pricing Bar</button>}
                         {isChartVisible('pricing-multi-line') && <button onClick={() => setActiveTab('pricing-line')} className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'pricing-line' ? 'border-blue-500 text-blue-600' : 'border-transparent text-black hover:text-black hover:border-gray-300'}`}>Pricing Line</button>}
                         {isChartVisible('pricing-heatmap') && <button onClick={() => setActiveTab('pricing-heatmap')} className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'pricing-heatmap' ? 'border-blue-500 text-blue-600' : 'border-transparent text-black hover:text-black hover:border-gray-300'}`}>Pricing Heatmap</button>}
@@ -787,6 +812,14 @@ export function DashboardShell({ readOnly = false }: Props) {
                         <IntelligenceDatabaseViews preferredSource="distributor" />
                       </div>
                     )}
+                    {activeTab === 'raw-material-suppliers' && (
+                      <div id="raw-material-suppliers-chart" className="relative">
+                        <CustomerIntelligenceTable
+                          intelligenceSource="rawmaterial"
+                          title={RAW_MATERIAL_LABEL}
+                        />
+                      </div>
+                    )}
                     {activeTab === 'pricing-bar' && <div id="pricing-bar-chart" className="relative"><PricingAnalysisView activeTab="bar" /></div>}
                     {activeTab === 'pricing-line' && <div id="pricing-line-chart" className="relative"><PricingAnalysisView activeTab="line" /></div>}
                     {activeTab === 'pricing-heatmap' && <div id="pricing-heatmap-chart" className="relative"><PricingAnalysisView activeTab="heatmap" /></div>}
@@ -816,6 +849,14 @@ export function DashboardShell({ readOnly = false }: Props) {
                     {isChartVisible('distributor-intelligence') && (
                       <div className="border-b pb-8 relative">
                         <IntelligenceDatabaseViews preferredSource="distributor" />
+                      </div>
+                    )}
+                    {isChartVisible('raw-material-suppliers') && (
+                      <div className="border-b pb-8 relative">
+                        <CustomerIntelligenceTable
+                          intelligenceSource="rawmaterial"
+                          title={RAW_MATERIAL_LABEL}
+                        />
                       </div>
                     )}
                     {isChartVisible('pricing-grouped-bar') && <div className="border-b pb-8 relative"><PricingAnalysisView activeTab="bar" /></div>}

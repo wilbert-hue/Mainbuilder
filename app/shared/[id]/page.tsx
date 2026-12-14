@@ -38,6 +38,7 @@ export default function SharedDashboardPage() {
     setDistributorRawIntelligenceData,
     setDistributorProposition2Data,
     setDistributorProposition3Data,
+    setRawMaterialSupplierData,
     setPricingAnalysisData,
     setB2bSurveyData,
     setB2cSurveyData,
@@ -102,6 +103,9 @@ export default function SharedDashboardPage() {
         if (distProp2) setDistributorProposition2Data(distProp2)
         const distProp3 = parseIntelligenceSheet(snapshot.distributorProposition3Data)
         if (distProp3) setDistributorProposition3Data(distProp3)
+        // Set either way: a dashboard without the module must not inherit the
+        // directory of whichever one was read before it.
+        setRawMaterialSupplierData(parseIntelligenceSheet(snapshot.rawMaterialSupplierData))
       if (snapshot.pricingAnalysisData) setPricingAnalysisData(snapshot.pricingAnalysisData)
 
       // Surveys are set unconditionally (null included) so a dashboard without

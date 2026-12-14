@@ -53,6 +53,8 @@ export interface DashboardDocument {
   distributorRawIntelligenceData: IntelligenceSheetData | null
   distributorProposition2Data: IntelligenceSheetData | null
   distributorProposition3Data: IntelligenceSheetData | null
+  /** Upstream raw material supplier directory — one table, no tiers. */
+  rawMaterialSupplierData?: IntelligenceSheetData | null
   pricingAnalysisData: unknown
   pricingAnalysisCompressed?: string | null
   /** Object-storage key for pricing blob when offloaded to R2/S3 */

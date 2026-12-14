@@ -33,6 +33,15 @@ interface DashboardStore {
   distributorRawIntelligenceData: IntelligenceSheetData | null
   distributorProposition2Data: IntelligenceSheetData | null
   distributorProposition3Data: IntelligenceSheetData | null
+  /**
+   * Upstream raw material supplier directory.
+   *
+   * A third directory beside the customer and distributor ones: it lists who
+   * sells the inputs the market is made from, not who buys or resells the
+   * finished product. It carries a single table rather than three proposition
+   * tiers, so it is one field and not a trio.
+   */
+  rawMaterialSupplierData: IntelligenceSheetData | null
   competitiveIntelligenceData: { headers: string[]; rows: Record<string, any>[] } | null // Store competitive intelligence CSV data
   /** Parsed B2B buyer-survey JSON report (Customer Intelligence B2B module) */
   b2bSurveyData: BuyerSurveyReport | null
@@ -102,6 +111,7 @@ interface DashboardStore {
   setProposition2Data: (data: IntelligenceSheetData | null) => void
   setProposition3Data: (data: IntelligenceSheetData | null) => void
   setDistributorRawIntelligenceData: (data: IntelligenceSheetData | null) => void
+  setRawMaterialSupplierData: (data: IntelligenceSheetData | null) => void
   setDistributorProposition2Data: (data: IntelligenceSheetData | null) => void
   setDistributorProposition3Data: (data: IntelligenceSheetData | null) => void
   setCompetitiveIntelligenceData: (data: { headers: string[]; rows: Record<string, any>[] } | null) => void
@@ -313,6 +323,7 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
   distributorRawIntelligenceData: null,
   distributorProposition2Data: null,
   distributorProposition3Data: null,
+  rawMaterialSupplierData: null,
   competitiveIntelligenceData: null,
   b2bSurveyData: null,
   b2cSurveyData: null,
@@ -543,6 +554,7 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
   setDistributorRawIntelligenceData: (data) => set({ distributorRawIntelligenceData: data }),
   setDistributorProposition2Data: (data) => set({ distributorProposition2Data: data }),
   setDistributorProposition3Data: (data) => set({ distributorProposition3Data: data }),
+  setRawMaterialSupplierData: (data) => set({ rawMaterialSupplierData: data }),
   
   setCompetitiveIntelligenceData: (data) => set({ competitiveIntelligenceData: data }),
 

@@ -10,6 +10,7 @@ export type ChartGroupId =
   | 'competitive-intelligence'
   | 'customer-intelligence'
   | 'distributor-intelligence'
+  | 'raw-material-suppliers'
   | 'pricing-analysis'
   | 'b2b-survey'
   | 'b2c-survey'
@@ -66,6 +67,13 @@ export const CHART_GROUPS: ChartGroup[] = [
     description: 'Verified distributor database by proposition tier',
     charts: ['distributor-intelligence'],
     icon: '🏢'
+  },
+  {
+    id: 'raw-material-suppliers',
+    label: 'Raw Material Supplier Landscape',
+    description: 'Upstream raw material suppliers, their offerings and sourcing considerations',
+    charts: ['raw-material-suppliers'],
+    icon: '⚗️'
   },
   {
     id: 'pricing-analysis',

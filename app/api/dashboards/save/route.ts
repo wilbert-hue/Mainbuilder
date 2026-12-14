@@ -125,6 +125,7 @@ export async function POST(request: NextRequest) {
       distributorRawIntelligenceData: parseIntelligenceSheet(body.distributorRawIntelligenceData),
       distributorProposition2Data: parseIntelligenceSheet(body.distributorProposition2Data),
       distributorProposition3Data: parseIntelligenceSheet(body.distributorProposition3Data),
+      rawMaterialSupplierData: parseIntelligenceSheet(body.rawMaterialSupplierData),
       pricingAnalysisData: pricingPersist.inline,
       pricingAnalysisCompressed: pricingPersist.compressed,
       pricingAnalysisS3Key: pricingPersist.s3Key,

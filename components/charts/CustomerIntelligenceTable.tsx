@@ -209,9 +209,11 @@ function tierPillClass(tier: TierKey): string {
  * Distributor: "Office Website" repeats "Website" verbatim in every source
  * workbook, so the pair reads as a duplicate column.
  */
-const HIDDEN_COLUMNS: Record<'customer' | 'distributor', string[]> = {
+const HIDDEN_COLUMNS: Record<IntelligenceSource, string[]> = {
   customer: ['Whom They Sell To', 'Distribution Channel'],
   distributor: ['Office Website'],
+  // The supplier table is five columns wide and every one of them is wanted.
+  rawmaterial: [],
 }
 
 /** Shown in place of a blank cell — the value exists, it is just gated. */
@@ -336,6 +338,15 @@ const isLockedColumn = (header: string): boolean => {
   return /annual\s*revenue/.test(h) || (/partnership/.test(h) && /intent/.test(h))
 }
 
+/**
+ * Which directory a table is reading.
+ *
+ * "rawmaterial" is the upstream list — who sells the inputs the market is made
+ * from. It carries a single table rather than three proposition tiers, so the
+ * tier strip collapses to one entry wherever it is the source.
+ */
+export type IntelligenceSource = 'customer' | 'distributor' | 'rawmaterial'
+
 function PropositionTableDashboard({
   data,
   tier,
@@ -353,7 +364,7 @@ function PropositionTableDashboard({
   /** What the rows are: "customers", "distributors", "channel partners". */
   directoryNoun: string
   currency: TableCurrency
-  intelligenceSource: 'customer' | 'distributor'
+  intelligenceSource: IntelligenceSource
   suitePreview: boolean
   /** Static template: every empty cell reads as withheld, not missing. */
   templateMode?: boolean
@@ -566,8 +577,8 @@ function PropositionTableDashboard({
 
 interface CustomerIntelligenceTableProps {
   title?: string
-  /** Which uploaded workbook slice to display (customer vs distributor proposition tables) */
-  intelligenceSource?: 'customer' | 'distributor'
+  /** Which uploaded directory to display: customer, distributor or raw material supplier. */
+  intelligenceSource?: IntelligenceSource
 }
 
 export function CustomerIntelligenceTable({
@@ -581,6 +592,7 @@ export function CustomerIntelligenceTable({
     distributorRawIntelligenceData,
     distributorProposition2Data,
     distributorProposition3Data,
+    rawMaterialSupplierData,
     intelligenceType,
     dashboardName,
     data,
@@ -603,14 +615,30 @@ export function CustomerIntelligenceTable({
   // country strip decides which one this is. Without a cut for the chosen
   // geography the primary directory stands, as it always did.
   const selectedGeography = useSelectedCountry()
-  const scopedCut = findIntelligenceCut(intelligenceCuts, intelligenceSource, selectedGeography)
-  const p1 = scopedCut
-    ? (scopedCut.data as any)
+  const scopedCut =
+    intelligenceSource === 'rawmaterial'
+      ? null
+      : findIntelligenceCut(intelligenceCuts, intelligenceSource, selectedGeography)
+  // The supplier directory is a single table, so it has no second or third
+  // tier and no geography cut to choose between.
+  const isRawMaterial = intelligenceSource === 'rawmaterial'
+  const p1 = isRawMaterial
+    ? rawMaterialSupplierData
+    : scopedCut
+      ? (scopedCut.data as any)
+      : intelligenceSource === 'distributor'
+        ? distributorRawIntelligenceData
+        : rawIntelligenceData
+  const p2 = isRawMaterial
+    ? null
     : intelligenceSource === 'distributor'
-      ? distributorRawIntelligenceData
-      : rawIntelligenceData
-  const p2 = intelligenceSource === 'distributor' ? distributorProposition2Data : proposition2Data
-  const p3 = intelligenceSource === 'distributor' ? distributorProposition3Data : proposition3Data
+      ? distributorProposition2Data
+      : proposition2Data
+  const p3 = isRawMaterial
+    ? null
+    : intelligenceSource === 'distributor'
+      ? distributorProposition3Data
+      : proposition3Data
 
   const hasProp1 = p1 && p1.rows && p1.rows.length > 0
   const hasProp2 = p2 && p2.rows && p2.rows.length > 0
@@ -625,7 +653,11 @@ export function CustomerIntelligenceTable({
 
   const [activeTab, setActiveTab] = useState<TabType>(getDefaultTab())
   // staticProp1 comes from the store (set via the builder toggle)
-  const staticProp1 = intelligenceSource === 'customer' ? staticCustomerProp1 : staticDistributorProp1
+  const staticProp1 = isRawMaterial
+    ? false
+    : intelligenceSource === 'customer'
+      ? staticCustomerProp1
+      : staticDistributorProp1
   // A demo market has no workbook, so its methodology is written rather than
   // parsed. The generated block replaces the table-driven one when it arrives;
   // until then, and whenever generation is unavailable, the table's block shows.
@@ -674,8 +706,11 @@ export function CustomerIntelligenceTable({
   )
 
   /** "Distributor" on a trade market, "Channel Partner" on a technology one. */
-  const typeLabel =
-    intelligenceSource === 'distributor' ? distributorNoun(dashboardName) : customerNoun(customerLabelOverride)
+  const typeLabel = isRawMaterial
+    ? 'Raw Material Supplier'
+    : intelligenceSource === 'distributor'
+      ? distributorNoun(dashboardName)
+      : customerNoun(customerLabelOverride)
 
   const bannerTitle = useMemo(
     () => `${marketLine} – ${typeLabel} Database`,
@@ -686,8 +721,9 @@ export function CustomerIntelligenceTable({
   const directoryNoun = `${typeLabel.toLowerCase()}s`
 
   const heading = title?.trim() || `${typeLabel} Intelligence Database`
-  const subtitle =
-    intelligenceSource === 'distributor'
+  const subtitle = isRawMaterial
+    ? `${marketLine} · Upstream raw material suppliers, their offerings and sourcing considerations`
+    : intelligenceSource === 'distributor'
       ? `${marketLine} · Verified ${typeLabel.toLowerCase()} directory across proposition tiers`
       : intelligenceType === 'both'
         ? `${marketLine} · Intelligence directory across proposition tiers`
@@ -700,8 +736,14 @@ export function CustomerIntelligenceTable({
     hasData: boolean
     count: number
   }[] = [
-    { id: 'prop1', label: (p1 as any)?.sheetLabel || 'Proposition 1', tier: 'standard', hasData: !!hasProp1, count: p1?.rows?.length || 0 },
-    ...(staticProp1
+    {
+      id: 'prop1',
+      label: (p1 as any)?.sheetLabel || (isRawMaterial ? 'Raw Material Suppliers' : 'Proposition 1'),
+      tier: 'standard',
+      hasData: !!hasProp1,
+      count: p1?.rows?.length || 0,
+    },
+    ...(staticProp1 || isRawMaterial
       ? []
       : [
           { id: 'prop2' as TabType, label: (p2 as any)?.sheetLabel || 'Proposition 2', tier: 'advance' as TierKey, hasData: !!hasProp2, count: p2?.rows?.length || 0 },
@@ -756,7 +798,7 @@ export function CustomerIntelligenceTable({
   }
 
   if (!hasData) {
-    const EmptyIcon = intelligenceSource === 'distributor' ? Building2 : Users
+    const EmptyIcon = intelligenceSource === 'customer' ? Users : Building2
     return (
       <div className="bg-slate-50 rounded-xl p-10 text-center border border-slate-200">
         <EmptyIcon className="w-12 h-12 text-slate-400 mx-auto mb-4" />
@@ -781,7 +823,9 @@ export function CustomerIntelligenceTable({
       </div>
 
       {/* Proposition tier tabs — large controls like reference */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div
+        className={`grid grid-cols-1 gap-3 ${tabs.length > 1 ? 'sm:grid-cols-3' : 'sm:grid-cols-1'}`}
+      >
         {tabs.map((tab) => {
           const selected = activeTab === tab.id
           const disabled = !tab.hasData
@@ -873,7 +917,9 @@ export function CustomerIntelligenceTable({
         <span className="font-semibold text-slate-800">
           {(p1?.rows?.length || 0) + (p2?.rows?.length || 0) + (p3?.rows?.length || 0)} rows
         </span>
-        {intelligenceSource === 'distributor'
+        {isRawMaterial
+          ? ' · Raw material supplier directory'
+          : intelligenceSource === 'distributor'
           ? ' · Distributor workbook'
           : intelligenceType === 'distributor'
             ? ' · Distributor view'

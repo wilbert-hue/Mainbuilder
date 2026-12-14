@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { useDashboardStore } from '@/lib/store'
 import { CHART_GROUPS, tradeChartGroups, tradeTableIdOf, type ChartGroupId } from '@/lib/chart-groups'
-import { BarChart3, Target, Trophy, Users, Building2, DollarSign, Factory, ShoppingCart, Grid2x2, ListTree, Ship } from 'lucide-react'
+import { BarChart3, Target, Trophy, Users, Building2, DollarSign, Factory, ShoppingCart, Grid2x2, ListTree, Ship, FlaskConical } from 'lucide-react'
 import { customerModuleLabel, distributorShortLabel } from '@/lib/module-labels'
 import { CHART_VIEW_BAR, chartGroupColor, readableOn, tintOf } from '@/lib/chart-group-colors'
 
@@ -15,6 +15,7 @@ const iconMap: Record<string, any> = {
   'competitive-intelligence': Trophy,
   'customer-intelligence': Users,
   'distributor-intelligence': Building2,
+  'raw-material-suppliers': FlaskConical,
   'pricing-analysis': DollarSign,
   'b2b-survey': Factory,
   'b2c-survey': ShoppingCart,
@@ -41,6 +42,7 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
     distributorRawIntelligenceData,
     distributorProposition2Data,
     distributorProposition3Data,
+    rawMaterialSupplierData,
     customerIntelligenceData,
     distributorIntelligenceData,
     competitiveIntelligenceData,
@@ -86,6 +88,10 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
     staticDistributorProp1
   )
 
+  // The upstream supplier directory: present when it carries rows, and on no
+  // demo template — nothing stands in for this module.
+  const hasRawMaterialSuppliers = !!rawMaterialSupplierData?.rows?.length
+
   // Check if competitive intelligence data exists
   const hasCompetitiveIntelligenceData = !!(
     competitiveIntelligenceData?.rows?.length
@@ -113,6 +119,7 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
       (selectedChartGroup === 'coherent-opportunity' && !hasMarketData) ||
       (selectedChartGroup === 'customer-intelligence' && !hasCustomerIntelligenceData) ||
       (selectedChartGroup === 'distributor-intelligence' && !hasDistributorIntelligenceData) ||
+      (selectedChartGroup === 'raw-material-suppliers' && !hasRawMaterialSuppliers) ||
       (selectedChartGroup === 'competitive-intelligence' && !hasCompetitiveIntelligenceData) ||
       (selectedChartGroup === 'pricing-analysis' && !hasPricingAnalysisData) ||
       (selectedChartGroup === 'b2b-survey' && !hasB2bSurveyData) ||
@@ -130,6 +137,7 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
     hasMarketData,
     hasCustomerIntelligenceData,
     hasDistributorIntelligenceData,
+    hasRawMaterialSuppliers,
     hasCompetitiveIntelligenceData,
     hasPricingAnalysisData,
     hasB2bSurveyData,
@@ -161,6 +169,7 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
     if (group.id === 'coherent-opportunity') return hasMarketData
     if (group.id === 'customer-intelligence') return hasCustomerIntelligenceData
     if (group.id === 'distributor-intelligence') return hasDistributorIntelligenceData
+    if (group.id === 'raw-material-suppliers') return hasRawMaterialSuppliers
     if (group.id === 'competitive-intelligence') return hasCompetitiveIntelligenceData
     if (group.id === 'pricing-analysis') return hasPricingAnalysisData
     if (group.id === 'b2b-survey') return hasB2bSurveyData
