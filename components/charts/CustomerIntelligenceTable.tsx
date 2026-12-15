@@ -751,6 +751,8 @@ export function CustomerIntelligenceTable({
         ]),
   ]
 
+  const shownTabs = tabs.filter((t, i) => i === 0 || t.hasData)
+
   const tierLabelShort = (t: TierKey) =>
     t === 'premium' ? 'Premium' : t === 'advance' ? 'Advance' : 'Standard'
 
@@ -824,9 +826,11 @@ export function CustomerIntelligenceTable({
 
       {/* Proposition tier tabs — large controls like reference */}
       <div
-        className={`grid grid-cols-1 gap-3 ${tabs.length > 1 ? 'sm:grid-cols-3' : 'sm:grid-cols-1'}`}
+        className={`grid grid-cols-1 gap-3 ${
+          shownTabs.length > 2 ? 'sm:grid-cols-3' : shownTabs.length > 1 ? 'sm:grid-cols-2' : 'sm:grid-cols-1'
+        }`}
       >
-        {tabs.map((tab) => {
+        {shownTabs.map((tab) => {
           const selected = activeTab === tab.id
           const disabled = !tab.hasData
           const tierShort = tierLabelShort(tab.tier)
