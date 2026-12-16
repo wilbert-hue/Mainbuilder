@@ -545,7 +545,7 @@ export function QuadrantView() {
                   "this market is B2B because…" rationale add nothing here. */}
               {report.marketDefinition && (
                 <>
-                  <div className="mb-1 font-bold text-slate-900">Market Type</div>
+                  <div className="mb-1 font-bold text-slate-900">Market Definition</div>
                   <div className="text-[0.92rem] text-slate-700">{report.marketDefinition}</div>
                 </>
               )}
