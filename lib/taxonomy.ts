@@ -94,20 +94,38 @@ export function buildTaxonomy(data: ComparisonData, dashboardName?: string | nul
   // ── Geographical coverage ──────────────────────────────────────────────
   const geo = data.dimensions.geographies
   const hierarchy = geo?.geography_hierarchy || geo?.countries || {}
-  const regions = Object.keys(hierarchy).length
-    ? Object.keys(hierarchy)
-    : geo?.regions || []
+  const keys = Object.keys(hierarchy)
 
-  if (regions.length) {
-    const nodes = regions.map((region, i) => ({
-      number: `${segmentGroups.length + 1}.${i + 1}`,
-      label: region,
-      children: (hierarchy[region] || []).map((country, j) => ({
-        number: `${segmentGroups.length + 1}.${i + 1}.${j + 1}`,
-        label: country,
-        children: [],
-      })),
-    }))
+  /**
+   * Only the top of the tree starts a numbered entry. A geography that is
+   * listed beneath another one belongs there and nowhere else: listing every
+   * key at the top printed the middle of the tree twice — "EU-5 Countries"
+   * once as a child of the parent territory and again as a heading of its
+   * own, with the five countries under it.
+   *
+   * A hierarchy whose keys are all children of one another leaves no root to
+   * start from, so the keys are used as they were before.
+   */
+  const children = new Set(keys.flatMap((key) => hierarchy[key] || []))
+  const roots = keys.filter((key) => !children.has(key))
+  const tops = roots.length ? roots : keys.length ? keys : geo?.regions || []
+
+  if (tops.length) {
+    /**
+     * The tree as deep as the data makes it, matching how the segment trees
+     * above are built. A label is followed only once down any one branch, so
+     * a hierarchy that names itself beneath itself cannot loop here.
+     */
+    const branch = (label: string, number: string, seen: Set<string>): TaxonomyNode => ({
+      number,
+      label,
+      children: seen.has(label)
+        ? []
+        : (hierarchy[label] || []).map((child, j) =>
+            branch(child, `${number}.${j + 1}`, new Set([...seen, label]))
+          ),
+    })
+    const nodes = tops.map((top, i) => branch(top, `${segmentGroups.length + 1}.${i + 1}`, new Set()))
     sections.push({
       title: 'Geographical Coverage',
       groups: [{ title: `Regional Insights (${scope})`, nodes }],
