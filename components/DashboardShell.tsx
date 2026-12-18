@@ -111,13 +111,13 @@ const RAW_MATERIAL_LABEL = 'Raw Material Supplier Landscape'
  * generated to fill the space: an invented chart here would be read as the
  * market's actual shape.
  */
-function LockedChart({ title, height = 320 }: { title: string; height?: number }) {
+function LockedChart({ title }: { title: string; height?: number }) {
   return (
     <div>
       <h3 className="text-lg font-semibold text-black mb-4">{title}</h3>
       <div
         className="flex items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-6"
-        style={{ minHeight: height }}
+        style={{ minHeight: 180 }}
       >
         <LockedStrip />
       </div>

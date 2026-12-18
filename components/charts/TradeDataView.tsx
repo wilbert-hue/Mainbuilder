@@ -17,19 +17,31 @@ import type { TradeTable } from '@/lib/trade-tables'
 function headerLayout(table: TradeTable) {
   const spanning: { label: string; index: number }[] = []
   const banded: { label: string; span: number; start: number }[] = []
+  /** What each leaf column is called — its own name, or its band's. */
+  const labels: string[] = []
   let col = 0
   for (const group of table.groups) {
     const isKey = group.span === 1 && !table.columns[col]
     if (isKey) spanning.push({ label: group.label, index: col })
     else banded.push({ label: group.label, span: group.span, start: col })
+    for (let k = 0; k < group.span; k++) labels[col + k] = isKey ? group.label : table.columns[col + k] || group.label
     col += group.span
   }
-  return { spanning, banded }
+  return { spanning, banded, labels }
 }
 
-const fmt = (v: string | number | null) => {
+/**
+ * A column holding years rather than quantities.
+ *
+ * A year is a label, not an amount: thousands separators turned 2025 into
+ * "2,025" down the Base Year and Forecast Year columns of the trade sheets.
+ */
+const isYearColumn = (header: string) => /\byears?\b/i.test(header)
+
+const fmt = (v: string | number | null, year = false) => {
   if (v === null || v === '') return ''
   if (typeof v !== 'number') return v
+  if (year && Number.isInteger(v)) return String(v)
   return Number.isInteger(v) ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
@@ -42,7 +54,7 @@ export function TradeDataView({ table }: { table: TradeTable }) {
     return table.rows.filter((row) => row.some((cell) => String(cell ?? '').toLowerCase().includes(q)))
   }, [table.rows, query])
 
-  const { spanning, banded } = useMemo(() => headerLayout(table), [table])
+  const { spanning, banded, labels } = useMemo(() => headerLayout(table), [table])
 
   // Walk the groups in order so each header row is emitted left to right, with
   // the key columns reserved out of the second row they already cover.
@@ -108,7 +120,7 @@ export function TradeDataView({ table }: { table: TradeTable }) {
                       keyColumns.has(c) ? 'text-left text-slate-800' : 'text-right tabular-nums text-slate-700'
                     }`}
                   >
-                    {fmt(cell)}
+                    {fmt(cell, isYearColumn(labels[c] ?? ''))}
                   </td>
                 ))}
               </tr>
