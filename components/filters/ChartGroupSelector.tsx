@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useDashboardStore } from '@/lib/store'
 import { CHART_GROUPS, tradeChartGroups, tradeTableIdOf, type ChartGroupId } from '@/lib/chart-groups'
+import { groupTradeTables } from '@/lib/trade-tables'
 import { BarChart3, Target, Trophy, Users, Building2, DollarSign, Factory, ShoppingCart, Grid2x2, ListTree, Ship, FlaskConical } from 'lucide-react'
 import { customerModuleLabel, distributorShortLabel } from '@/lib/module-labels'
 import { CHART_VIEW_BAR, chartGroupColor, readableOn, tintOf } from '@/lib/chart-group-colors'
@@ -56,11 +57,21 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
     staticDistributorProp1,
     showDemoB2bSurvey,
     showDemoB2cSurvey,
+    lockedMarketAnalysis,
     dashboardName,
     customerModuleLabel: customerLabelOverride,
   } = useDashboardStore()
 
   const hasMarketData = !!data
+  /**
+   * The market views are offered, with nothing behind them.
+   *
+   * Only when there is no workbook: a dashboard that has its model shows the
+   * model, and the flag is what a dashboard sold ahead of its model carries
+   * so the two views still appear in the strip.
+   */
+  const marketLocked = !hasMarketData && lockedMarketAnalysis
+  const hasMarketViews = hasMarketData || marketLocked
 
   const hasCustomerWorkbookRows = !!(
     rawIntelligenceData?.rows?.length ||
@@ -108,14 +119,14 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
   const hasQuadrantData =
     !!(quadrantData?.charted?.length || quadrantData?.others?.length) || showDemoQuadrant
 
-  /** One group per trade sheet the dashboard carries, in the workbook's order. */
-  const tradeGroups = tradeChartGroups(tradeTables)
+  /** One group per trade tab, which is a sheet or a named set of them. */
+  const tradeGroups = tradeChartGroups(groupTradeTables(tradeTables))
   const tradeIds = new Set(tradeGroups.map((g) => g.id))
 
   // Auto-switch to a valid chart group if the currently selected one has no data
   useEffect(() => {
     const isCurrentGroupInvalid =
-      (selectedChartGroup === 'taxonomy' && !hasMarketData) ||
+      (selectedChartGroup === 'taxonomy' && !hasMarketViews) ||
       (selectedChartGroup === 'coherent-opportunity' && !hasMarketData) ||
       (selectedChartGroup === 'customer-intelligence' && !hasCustomerIntelligenceData) ||
       (selectedChartGroup === 'distributor-intelligence' && !hasDistributorIntelligenceData) ||
@@ -134,7 +145,7 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
     }
   }, [
     selectedChartGroup,
-    hasMarketData,
+    hasMarketViews,
     hasCustomerIntelligenceData,
     hasDistributorIntelligenceData,
     hasRawMaterialSuppliers,
@@ -159,9 +170,9 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
 
   const availableGroups = CHART_GROUPS.filter((group) => {
     // Taxonomy is the workbook's own segmentation, so it stands on market data alone.
-    if (group.id === 'taxonomy') return hasMarketData
+    if (group.id === 'taxonomy') return hasMarketViews
     // Market views need the value/volume workbook behind them.
-    if (group.id === 'market-analysis') return hasMarketData
+    if (group.id === 'market-analysis') return hasMarketViews
     // The matrix reads the value/volume workbook, so market data is all it
     // needs. A buyer survey used to hide it, on the grounds that the two
     // answered the same question twice; they are now shown side by side so a

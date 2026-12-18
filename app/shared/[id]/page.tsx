@@ -49,6 +49,7 @@ export default function SharedDashboardPage() {
     setShowDemoQuadrant,
     setShowDemoB2bSurvey,
     setShowDemoB2cSurvey,
+    setLockedMarketAnalysis,
     setStaticCustomerProp1,
     setStaticDistributorProp1,
     setPreviewUnlocked,
@@ -119,6 +120,7 @@ export default function SharedDashboardPage() {
       setShowDemoQuadrant(snapshot.showDemoQuadrant || false)
       setShowDemoB2bSurvey(snapshot.showDemoB2bSurvey || false)
       setShowDemoB2cSurvey(snapshot.showDemoB2cSurvey || false)
+      setLockedMarketAnalysis(snapshot.lockedMarketAnalysis || false)
       setStaticCustomerProp1(snapshot.staticCustomerProp1 || false)
       setStaticDistributorProp1(snapshot.staticDistributorProp1 || false)
       setPreviewUnlocked(snapshot.previewUnlocked || false)

@@ -80,6 +80,8 @@ export interface DashboardDocument {
   /** Generated demo Voice of Customer reports */
   showDemoB2bSurvey?: boolean
   showDemoB2cSurvey?: boolean
+  /** Show Market Analysis and Taxonomy with every figure behind the lock. */
+  lockedMarketAnalysis?: boolean
   /** Locked 20-row intelligence templates */
   staticCustomerProp1?: boolean
   staticDistributorProp1?: boolean

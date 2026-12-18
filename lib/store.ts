@@ -75,6 +75,16 @@ interface DashboardStore {
   showDemoQuadrant: boolean // Toggle for the generated demo Coherent Quadrant
   showDemoB2bSurvey: boolean // Toggle for the generated demo Voice of Customer (B2B) report
   showDemoB2cSurvey: boolean // Same, for the B2C report
+  /**
+   * Show Market Analysis and Taxonomy with every figure behind the lock.
+   *
+   * A dashboard sold before its model is written has no workbook, so those two
+   * views would not appear at all and the reader could not see that a market
+   * model is part of what is on offer. With this set the tabs are there and
+   * every chart, table and segment inside them is replaced by the subscribe
+   * lock: nothing is invented to fill them.
+   */
+  lockedMarketAnalysis: boolean
   logoChoice: 'coherent' | 'wmr' | 'mi' | 'stratagem' // Which logo to show in the dashboard header
   staticCustomerProp1: boolean // When true, render static 20-row Proposition 1 template instead of uploaded data
   staticDistributorProp1: boolean // Same for distributor intelligence
@@ -135,6 +145,7 @@ interface DashboardStore {
   setShowDemoQuadrant: (show: boolean) => void
   setShowDemoB2bSurvey: (show: boolean) => void
   setShowDemoB2cSurvey: (show: boolean) => void
+  setLockedMarketAnalysis: (val: boolean) => void
   setLogoChoice: (choice: 'coherent' | 'wmr' | 'mi' | 'stratagem') => void
   setStaticCustomerProp1: (val: boolean) => void
   setStaticDistributorProp1: (val: boolean) => void
@@ -344,6 +355,7 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
   showDemoQuadrant: false,
   showDemoB2bSurvey: false,
   showDemoB2cSurvey: false,
+  lockedMarketAnalysis: false,
   logoChoice: 'coherent' as const,
   staticCustomerProp1: false,
   staticDistributorProp1: false,
@@ -635,6 +647,7 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
   setShowDemoQuadrant: (show) => set({ showDemoQuadrant: show }),
   setShowDemoB2bSurvey: (show) => set({ showDemoB2bSurvey: show }),
   setShowDemoB2cSurvey: (show) => set({ showDemoB2cSurvey: show }),
+  setLockedMarketAnalysis: (val) => set({ lockedMarketAnalysis: val }),
   setLogoChoice: (choice) => set({ logoChoice: choice }),
   setStaticCustomerProp1: (val) => set({ staticCustomerProp1: val }),
   setStaticDistributorProp1: (val) => set({ staticDistributorProp1: val }),

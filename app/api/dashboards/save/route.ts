@@ -71,7 +71,10 @@ export async function POST(request: NextRequest) {
   const hasDemoReport =
     body.showDemoQuadrant === true ||
     body.showDemoB2bSurvey === true ||
-    body.showDemoB2cSurvey === true
+    body.showDemoB2cSurvey === true ||
+    // The locked market views are a module in their own right: they are what a
+    // dashboard offers before its workbook exists, so they are enough to save.
+    body.lockedMarketAnalysis === true
 
   if (!data && !rawIntelligenceData && !pricingAnalysisData && !b2bSurveyData && !b2cSurveyData && !quadrantData && !tradeTables && !hasDemoReport) {
     return NextResponse.json(
@@ -146,6 +149,7 @@ export async function POST(request: NextRequest) {
       showDemoQuadrant: body.showDemoQuadrant === true,
       showDemoB2bSurvey: body.showDemoB2bSurvey === true,
       showDemoB2cSurvey: body.showDemoB2cSurvey === true,
+      lockedMarketAnalysis: body.lockedMarketAnalysis === true,
       staticCustomerProp1: body.staticCustomerProp1 === true,
       staticDistributorProp1: body.staticDistributorProp1 === true,
       singleGeographyStrip: body.singleGeographyStrip === true,

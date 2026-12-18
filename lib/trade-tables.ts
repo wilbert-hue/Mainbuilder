@@ -27,6 +27,17 @@ export interface TradeTable {
   label: string
   /** The sheet's own banner line, shown above the grid. */
   title?: string | null
+  /**
+   * The tab this sheet shares with its siblings, where several belong together.
+   *
+   * A trade database is often one deliverable split across sheets — country
+   * trade, prices, flows, shipments — and giving each its own tab buries the
+   * study in the navigation. Naming the same group on each sheet collapses
+   * them into one tab, stacked in the order they are given. A sheet that
+   * names no group keeps a tab of its own, which is how every table behaved
+   * before this field existed.
+   */
+  group?: string | null
   /** Header row 1. A span of 1 whose leaf label is empty is a key column. */
   groups: TradeColumnGroup[]
   /** Header row 2, one entry per leaf column; empty for key columns. */
@@ -95,6 +106,7 @@ function reviveTable(raw: unknown, index: number): TradeTable | null {
     id,
     label,
     title: typeof r.title === 'string' ? r.title : null,
+    group: typeof r.group === 'string' && r.group.trim() ? r.group.trim() : null,
     groups,
     columns,
     rows,
@@ -118,4 +130,55 @@ export function parseTradeTables(raw: unknown): TradeTable[] | null {
     out.push({ ...table, id })
   })
   return out.length ? out : null
+}
+
+/** One tab's worth of trade sheets. */
+export interface TradeTableGroup {
+  /** Stable slug addressed by the tab. */
+  id: string
+  /** What the tab is called. */
+  label: string
+  /** The sheets shown under it, in the order they were given. */
+  tables: TradeTable[]
+}
+
+/**
+ * Fold the tables into the tabs that show them.
+ *
+ * A table that names no group is its own tab and keeps its own id, so the
+ * dashboards built before grouping existed address exactly the same tabs they
+ * always did.
+ */
+export function groupTradeTables(
+  tables: TradeTable[] | null | undefined
+): TradeTableGroup[] {
+  const out: TradeTableGroup[] = []
+  const byLabel = new Map<string, TradeTableGroup>()
+  const used = new Set<string>()
+
+  const mint = (base: string) => {
+    let id = base || `trade-group-${out.length + 1}`
+    let n = 2
+    while (used.has(id)) id = `${base}-${n++}`
+    used.add(id)
+    return id
+  }
+
+  for (const table of tables ?? []) {
+    const name = table.group?.trim()
+    if (!name) {
+      out.push({ id: mint(table.id), label: table.label, tables: [table] })
+      continue
+    }
+    const existing = byLabel.get(name)
+    if (existing) {
+      existing.tables.push(table)
+      continue
+    }
+    const group: TradeTableGroup = { id: mint(slug(name)), label: name, tables: [table] }
+    byLabel.set(name, group)
+    out.push(group)
+  }
+
+  return out
 }

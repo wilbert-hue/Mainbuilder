@@ -35,6 +35,7 @@ import { ChartGroupSelector } from '@/components/filters/ChartGroupSelector'
 import { CustomScrollbar } from '@/components/ui/CustomScrollbar'
 import { GlobalKPICards } from '@/components/GlobalKPICards'
 import { getChartsForGroup, tradeTableIdOf } from '@/lib/chart-groups'
+import { groupTradeTables } from '@/lib/trade-tables'
 import { suiteSubtitle } from '@/lib/dashboard-title'
 import { getBrand } from '@/lib/brand'
 import { Lightbulb, X, Layers, LayoutGrid, Settings } from 'lucide-react'
@@ -46,7 +47,7 @@ import { WhyCoherentSection } from '@/components/WhyCoherentSection'
 import { CountryGate } from '@/components/CountryGate'
 import { marketScopeLabels, reportScopeLabel, titleCaseGeography } from '@/lib/market-scope'
 import { customerModuleLabel, distributorShortLabel } from '@/lib/module-labels'
-import { DemoDataNote } from '@/components/DemoDataNote'
+import { DemoDataNote, LockedStrip } from '@/components/DemoDataNote'
 import Image from 'next/image'
 
 type ActiveTab =
@@ -102,6 +103,28 @@ function MaybeCountryGate({
 /** What the upstream directory is called everywhere it appears. */
 const RAW_MATERIAL_LABEL = 'Raw Material Supplier Landscape'
 
+/**
+ * What a market view shows when the study behind it has not been written.
+ *
+ * It keeps the view's own heading, so the reader sees which analysis is on
+ * offer, and puts the subscribe lock where the chart would be. Nothing is
+ * generated to fill the space: an invented chart here would be read as the
+ * market's actual shape.
+ */
+function LockedChart({ title, height = 320 }: { title: string; height?: number }) {
+  return (
+    <div>
+      <h3 className="text-lg font-semibold text-black mb-4">{title}</h3>
+      <div
+        className="flex items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-6"
+        style={{ minHeight: height }}
+      >
+        <LockedStrip />
+      </div>
+    </div>
+  )
+}
+
 /** In-chart dummy-data alert. Market-analysis charts only. */
 function DemoBadge() {
   return <DemoDataNote className="mb-4" />
@@ -127,6 +150,7 @@ export function DashboardShell({ readOnly = false }: Props) {
     showDemoQuadrant,
     showDemoB2bSurvey,
     showDemoB2cSurvey,
+    lockedMarketAnalysis,
     logoChoice,
     b2bSurveyData,
     b2cSurveyData,
@@ -152,6 +176,15 @@ export function DashboardShell({ readOnly = false }: Props) {
   const sidebarScrollRef = useRef<HTMLDivElement>(null)
 
   const hasMarketData = !!data
+  /**
+   * Market Analysis and Taxonomy are on offer with nothing behind them.
+   *
+   * Set on a dashboard sold before its model is written. The two views keep
+   * their tabs and every chart, table and segment inside them is replaced by
+   * the subscribe lock, so a reader can see what the study will contain
+   * without a single figure being invented to show them.
+   */
+  const marketLocked = !hasMarketData && lockedMarketAnalysis
   // A directory counts as present when the dashboard carries its locked demo
   // template too: that template is built from the market itself and needs no
   // stored rows, and without this the module it stands for had no tab to open.
@@ -203,19 +236,19 @@ export function DashboardShell({ readOnly = false }: Props) {
    * A trade sheet shown verbatim. It carries its own geography in its rows, so
    * it sits outside the filter sidebar and the country strip alike.
    */
-  const activeTradeTable = useMemo(() => {
-    const tableId = tradeTableIdOf(selectedChartGroup)
-    if (!tableId) return null
-    return tradeTables?.find((t) => t.id === tableId) ?? null
+  const activeTradeGroup = useMemo(() => {
+    const groupId = tradeTableIdOf(selectedChartGroup)
+    if (!groupId) return null
+    return groupTradeTables(tradeTables).find((g) => g.id === groupId) ?? null
   }, [selectedChartGroup, tradeTables])
-  const isTrade = !!activeTradeTable
+  const isTrade = !!activeTradeGroup
 
   /**
    * The filter sidebar and KPI row belong to Market Analysis alone. Every other
    * view renders its own dataset and ignores the filters, so carrying them
    * across would imply they do something.
    */
-  const showSidebar = isMarketAnalysis
+  const showSidebar = isMarketAnalysis && hasMarketData
 
   /**
    * Every view but market analysis and taxonomy is reported for a geography,
@@ -421,7 +454,9 @@ export function DashboardShell({ readOnly = false }: Props) {
   ]
 
   const isChartVisible = (chartId: string): boolean => {
-    if (!hasMarketData && !STANDALONE_CHARTS.includes(chartId)) {
+    // The locked views are the exception: they stand without a workbook,
+    // because withholding them is the point.
+    if (!hasMarketData && !marketLocked && !STANDALONE_CHARTS.includes(chartId)) {
       return false
     }
     if (chartId === 'raw-material-suppliers' && !hasRawMaterialSuppliers) return false
@@ -460,7 +495,9 @@ export function DashboardShell({ readOnly = false }: Props) {
       setActiveTab(first)
       return
     }
-    if (!hasMarketData && hasCustomerWorkbook) {
+    // Not on a locked dashboard: its market tabs are the point, and this
+    // would pull every one of them over to the directory instead.
+    if (!hasMarketData && !marketLocked && hasCustomerWorkbook) {
       setActiveTab('customer-intelligence')
       return
     }
@@ -477,8 +514,12 @@ export function DashboardShell({ readOnly = false }: Props) {
   // Also covers survey-only dashboards: without market data the full dashboard
   // below has no KPIs or filters to render, so standalone datasets get their own
   // lightweight shell with a tab per available dataset.
+  // A locked market dashboard keeps the full shell: the cut-down one has no
+  // Chart View strip, and the locked Market Analysis and Taxonomy tabs live
+  // in that strip.
   if (
     !hasMarketData &&
+    !marketLocked &&
     (hasCustomerWorkbook || hasDistributorWorkbook || hasRawMaterialSuppliers || hasAnySurvey)
   ) {
     // "Channel Partners" on a technology market, "Distributors" elsewhere.
@@ -649,6 +690,9 @@ export function DashboardShell({ readOnly = false }: Props) {
           </div>
         )}
 
+        {/* The headline figures, withheld along with everything else. */}
+        {marketLocked && isMarketAnalysis && <LockedStrip className="mb-6" />}
+
         {/* Chart View is always a full-width strip above the dashboard, so the
             views are switched from the same place whatever the sidebar does —
             and it stays put while the page scrolls, since a reader deep in a
@@ -714,9 +758,13 @@ export function DashboardShell({ readOnly = false }: Props) {
 
             {/* A trade sheet stands alone: it has no chart tabs to switch
                 between, so the tab bar below is skipped entirely. */}
-            {activeTradeTable && (
-              <div className="bg-white rounded-lg shadow p-6">
-                <TradeDataView table={activeTradeTable} />
+            {activeTradeGroup && (
+              <div className="bg-white rounded-lg shadow p-6 space-y-10">
+                {/* Sheets that share a tab are stacked in the order the
+                    workbook gives them, each under its own heading. */}
+                {activeTradeGroup.tables.map((table) => (
+                  <TradeDataView key={table.id} table={table} />
+                ))}
               </div>
             )}
 
@@ -774,12 +822,12 @@ export function DashboardShell({ readOnly = false }: Props) {
               <div className="p-6">
                 {viewMode === 'tabs' ? (
                   <>
-                    {activeTab === 'taxonomy' && <div id="taxonomy-view"><TaxonomyView /></div>}
-                    {activeTab === 'bar' && <div id="grouped-bar-chart" className="relative">{showDemoNote && <DemoBadge />}<GroupedBarChart title="Comparative Analysis - Grouped Bars" height={450} /></div>}
-                    {activeTab === 'line' && <div id="line-chart" className="relative">{showDemoNote && <DemoBadge />}<MultiLineChart title="Trend Analysis - Multiple Series" height={450} /></div>}
-                    {activeTab === 'heatmap' && <div id="heatmap-chart" className="relative">{showDemoNote && <DemoBadge />}<MatrixHeatmap title="Matrix View - Geography x Segment" height={450} /></div>}
-                    {activeTab === 'table' && <div id="comparison-table">{showDemoNote && <DemoBadge />}<ComparisonTable title="Data Comparison Table" height={500} /></div>}
-                    {activeTab === 'waterfall' && <div id="waterfall-chart" className="relative">{showDemoNote && <DemoBadge />}<WaterfallChart title="Contribution Analysis - Waterfall Chart" height={450} /></div>}
+                    {activeTab === 'taxonomy' && <div id="taxonomy-view">{marketLocked ? <LockedChart title="Taxonomy" /> : <TaxonomyView />}</div>}
+                    {activeTab === 'bar' && <div id="grouped-bar-chart" className="relative">{marketLocked ? <LockedChart title="Comparative Analysis - Grouped Bars" height={450} /> : <>{showDemoNote && <DemoBadge />}<GroupedBarChart title="Comparative Analysis - Grouped Bars" height={450} /></>}</div>}
+                    {activeTab === 'line' && <div id="line-chart" className="relative">{marketLocked ? <LockedChart title="Trend Analysis - Multiple Series" height={450} /> : <>{showDemoNote && <DemoBadge />}<MultiLineChart title="Trend Analysis - Multiple Series" height={450} /></>}</div>}
+                    {activeTab === 'heatmap' && <div id="heatmap-chart" className="relative">{marketLocked ? <LockedChart title="Matrix View - Geography x Segment" height={450} /> : <>{showDemoNote && <DemoBadge />}<MatrixHeatmap title="Matrix View - Geography x Segment" height={450} /></>}</div>}
+                    {activeTab === 'table' && <div id="comparison-table">{marketLocked ? <LockedChart title="Data Comparison Table" height={500} /> : <>{showDemoNote && <DemoBadge />}<ComparisonTable title="Data Comparison Table" height={500} /></>}</div>}
+                    {activeTab === 'waterfall' && <div id="waterfall-chart" className="relative">{marketLocked ? <LockedChart title="Contribution Analysis - Waterfall Chart" height={450} /> : <>{showDemoNote && <DemoBadge />}<WaterfallChart title="Contribution Analysis - Waterfall Chart" height={450} /></>}</div>}
                     {activeTab === 'bubble' && isChartVisible('bubble') && <div id="bubble-chart" className="relative"><D3BubbleChartIndependent title="Coherent Opportunity Matrix" height={500} /></div>}
                     {activeTab === 'competitive-intelligence' && <div id="competitive-intelligence-chart" className="relative"><CompetitiveIntelligence height={600} /></div>}
                     {activeTab === 'customer-intelligence' && (
@@ -812,12 +860,12 @@ export function DashboardShell({ readOnly = false }: Props) {
                   </>
                 ) : (
                   <div className="space-y-8">
-                    {isChartVisible('taxonomy') && <div className="border-b pb-8"><TaxonomyView /></div>}
-                    {isChartVisible('grouped-bar') && <div className="border-b pb-8 relative">{showDemoNote && <DemoBadge />}<h3 className="text-lg font-semibold text-black mb-4">Grouped Bar Chart</h3><GroupedBarChart title="Comparative Analysis - Grouped Bars" height={400} /></div>}
-                    {isChartVisible('multi-line') && <div className="border-b pb-8 relative">{showDemoNote && <DemoBadge />}<h3 className="text-lg font-semibold text-black mb-4">Line Chart</h3><MultiLineChart title="Trend Analysis - Multiple Series" height={400} /></div>}
-                    {isChartVisible('heatmap') && <div className="border-b pb-8 relative">{showDemoNote && <DemoBadge />}<h3 className="text-lg font-semibold text-black mb-4">Heatmap</h3><MatrixHeatmap title="Matrix View - Geography x Segment" height={400} /></div>}
-                    {isChartVisible('comparison-table') && <div className="border-b pb-8">{showDemoNote && <DemoBadge />}<h3 className="text-lg font-semibold text-black mb-4">Data Table</h3><ComparisonTable title="Data Comparison Table" height={400} /></div>}
-                    {isChartVisible('waterfall') && <div className="border-b pb-8 relative">{showDemoNote && <DemoBadge />}<h3 className="text-lg font-semibold text-black mb-4">Waterfall Chart</h3><WaterfallChart title="Contribution Analysis - Waterfall Chart" height={400} /></div>}
+                    {isChartVisible('taxonomy') && <div className="border-b pb-8">{marketLocked ? <LockedChart title="Taxonomy" /> : <TaxonomyView />}</div>}
+                    {isChartVisible('grouped-bar') && <div className="border-b pb-8 relative">{marketLocked ? <LockedChart title={'Grouped Bar Chart'} height={400} /> : <>{showDemoNote && <DemoBadge />}<h3 className="text-lg font-semibold text-black mb-4">Grouped Bar Chart</h3><GroupedBarChart title="Comparative Analysis - Grouped Bars" height={400} /></>}</div>}
+                    {isChartVisible('multi-line') && <div className="border-b pb-8 relative">{marketLocked ? <LockedChart title={'Line Chart'} height={400} /> : <>{showDemoNote && <DemoBadge />}<h3 className="text-lg font-semibold text-black mb-4">Line Chart</h3><MultiLineChart title="Trend Analysis - Multiple Series" height={400} /></>}</div>}
+                    {isChartVisible('heatmap') && <div className="border-b pb-8 relative">{marketLocked ? <LockedChart title={'Heatmap'} height={400} /> : <>{showDemoNote && <DemoBadge />}<h3 className="text-lg font-semibold text-black mb-4">Heatmap</h3><MatrixHeatmap title="Matrix View - Geography x Segment" height={400} /></>}</div>}
+                    {isChartVisible('comparison-table') && <div className="border-b pb-8">{marketLocked ? <LockedChart title={'Data Table'} height={400} /> : <>{showDemoNote && <DemoBadge />}<h3 className="text-lg font-semibold text-black mb-4">Data Table</h3><ComparisonTable title="Data Comparison Table" height={400} /></>}</div>}
+                    {isChartVisible('waterfall') && <div className="border-b pb-8 relative">{marketLocked ? <LockedChart title={'Waterfall Chart'} height={400} /> : <>{showDemoNote && <DemoBadge />}<h3 className="text-lg font-semibold text-black mb-4">Waterfall Chart</h3><WaterfallChart title="Contribution Analysis - Waterfall Chart" height={400} /></>}</div>}
                     {isChartVisible('bubble') && <div className="border-b pb-8 relative"><h3 className="text-lg font-semibold text-black mb-4">Bubble Chart</h3><D3BubbleChartIndependent title="Coherent Opportunity Matrix" height={450} /></div>}
                     {isChartVisible('competitive-intelligence') && <div className="border-b pb-8 relative"><CompetitiveIntelligence height={600} /></div>}
                     {/* One block each: this layout stacks every chart rather
