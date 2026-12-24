@@ -265,7 +265,7 @@ function RadarPanel({
     })
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4">
+    <div className="mx-auto max-w-2xl rounded-lg border border-gray-200 bg-white p-4">
       <ResponsiveContainer width="100%" height={460}>
         <RadarChart data={data} outerRadius="72%">
           <PolarGrid stroke="#e5e7eb" />
@@ -303,19 +303,21 @@ function RadarPanel({
 /* ------------------------------------------------------------------ treemap */
 
 function TreemapPanel({ rows, systemOptions }: { rows: OverallPricingRow[]; systemOptions: string[] }) {
+  // One flat node per configuration. Nesting the configurations under their
+  // system type made recharts draw the parent rectangle over its children,
+  // which left the larger tiles unlabelled; the system type is carried by the
+  // tile's colour and its own label instead.
   const data = systemOptions
     .filter((s) => rows.some((r) => r.systemType === s))
-    .map((s, i) => ({
-      name: s,
-      fill: colorFor(systemOptions.indexOf(s)),
-      children: rows
+    .flatMap((s) =>
+      rows
         .filter((r) => r.systemType === s)
         .map((r) => ({
-          name: r.configuration,
+          name: `${r.systemType} · ${r.configuration}`,
           size: r.price,
           fill: colorFor(systemOptions.indexOf(s)),
-        })),
-    }))
+        }))
+    )
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4">
@@ -340,16 +342,20 @@ function TreemapPanel({ rows, systemOptions }: { rows: OverallPricingRow[]; syst
 /** Recharts hands a cell its own payload; the label only fits on larger tiles. */
 function TreemapCell(props: any) {
   const { x, y, width, height, name, size, fill, depth } = props
-  if (depth === 0) return null
+  if (depth === 0 || !Number.isFinite(size)) return null
+  const [system, config] = String(name ?? '').split(' · ')
   return (
     <g>
       <rect x={x} y={y} width={width} height={height} fill={fill} stroke="#fff" strokeWidth={2} opacity={0.92} />
-      {width > 80 && height > 34 && (
+      {width > 90 && height > 46 && (
         <>
           <text x={x + 8} y={y + 18} className="fill-white text-[11px] font-semibold">
-            {name}
+            {config ?? system}
           </text>
-          <text x={x + 8} y={y + 33} className="fill-white text-[11px] opacity-90">
+          <text x={x + 8} y={y + 32} className="fill-white text-[10px] opacity-85">
+            {system}
+          </text>
+          <text x={x + 8} y={y + 47} className="fill-white text-[11px] font-semibold opacity-95">
             {formatPrice(size)}
           </text>
         </>
