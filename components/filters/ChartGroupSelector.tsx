@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { useDashboardStore } from '@/lib/store'
 import { CHART_GROUPS, tradeChartGroups, tradeTableIdOf, type ChartGroupId } from '@/lib/chart-groups'
 import { groupTradeTables } from '@/lib/trade-tables'
-import { BarChart3, Target, Trophy, Users, Building2, DollarSign, Factory, ShoppingCart, Grid2x2, ListTree, Ship, FlaskConical } from 'lucide-react'
+import { BarChart3, Target, Trophy, Users, Building2, DollarSign, Factory, ShoppingCart, Grid2x2, ListTree, Ship, FlaskConical, Tag, Store } from 'lucide-react'
 import { customerModuleLabel, distributorShortLabel } from '@/lib/module-labels'
 import { CHART_VIEW_BAR, chartGroupColor, readableOn, tintOf } from '@/lib/chart-group-colors'
 
@@ -18,6 +18,8 @@ const iconMap: Record<string, any> = {
   'distributor-intelligence': Building2,
   'raw-material-suppliers': FlaskConical,
   'pricing-analysis': DollarSign,
+  'overall-pricing': Tag,
+  'company-pricing': Store,
   'b2b-survey': Factory,
   'b2c-survey': ShoppingCart,
   'coherent-quadrant': Grid2x2,
@@ -48,6 +50,8 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
     distributorIntelligenceData,
     competitiveIntelligenceData,
     pricingAnalysisData,
+    overallPricingData,
+    companyPricingData,
     b2bSurveyData,
     b2cSurveyData,
     quadrantData,
@@ -113,6 +117,10 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
     pricingAnalysisData?.data?.value?.geography_segment_matrix?.length
   )
 
+  // The two pricing boards stand on their own rows; neither needs market data.
+  const hasOverallPricing = !!overallPricingData?.rows?.length
+  const hasCompanyPricing = !!companyPricingData?.rows?.length
+
   // Buyer survey reports (uploaded as JSON in the builder)
   const hasB2bSurveyData = !!b2bSurveyData?.segments?.length || showDemoB2bSurvey
   const hasB2cSurveyData = !!b2cSurveyData?.segments?.length || showDemoB2cSurvey
@@ -133,6 +141,8 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
       (selectedChartGroup === 'raw-material-suppliers' && !hasRawMaterialSuppliers) ||
       (selectedChartGroup === 'competitive-intelligence' && !hasCompetitiveIntelligenceData) ||
       (selectedChartGroup === 'pricing-analysis' && !hasPricingAnalysisData) ||
+      (selectedChartGroup === 'overall-pricing' && !hasOverallPricing) ||
+      (selectedChartGroup === 'company-pricing' && !hasCompanyPricing) ||
       (selectedChartGroup === 'b2b-survey' && !hasB2bSurveyData) ||
       (selectedChartGroup === 'b2c-survey' && !hasB2cSurveyData) ||
       (selectedChartGroup === 'coherent-quadrant' && !hasQuadrantData) ||
@@ -151,6 +161,8 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
     hasRawMaterialSuppliers,
     hasCompetitiveIntelligenceData,
     hasPricingAnalysisData,
+    hasOverallPricing,
+    hasCompanyPricing,
     hasB2bSurveyData,
     hasB2cSurveyData,
     hasQuadrantData,
@@ -183,6 +195,8 @@ export function ChartGroupSelector({ orientation = 'vertical' }: ChartGroupSelec
     if (group.id === 'raw-material-suppliers') return hasRawMaterialSuppliers
     if (group.id === 'competitive-intelligence') return hasCompetitiveIntelligenceData
     if (group.id === 'pricing-analysis') return hasPricingAnalysisData
+    if (group.id === 'overall-pricing') return hasOverallPricing
+    if (group.id === 'company-pricing') return hasCompanyPricing
     if (group.id === 'b2b-survey') return hasB2bSurveyData
     if (group.id === 'b2c-survey') return hasB2cSurveyData
     if (group.id === 'coherent-quadrant') return hasQuadrantData

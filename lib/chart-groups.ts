@@ -12,6 +12,8 @@ export type ChartGroupId =
   | 'distributor-intelligence'
   | 'raw-material-suppliers'
   | 'pricing-analysis'
+  | 'overall-pricing'
+  | 'company-pricing'
   | 'b2b-survey'
   | 'b2c-survey'
   | 'coherent-quadrant'
@@ -81,6 +83,20 @@ export const CHART_GROUPS: ChartGroup[] = [
     description: 'Average selling price trends and analysis',
     charts: ['pricing-grouped-bar', 'pricing-multi-line', 'pricing-heatmap', 'pricing-comparison-table'],
     icon: '💰'
+  },
+  {
+    id: 'overall-pricing',
+    label: 'Overall Pricing',
+    description: 'List price by system type and configuration',
+    charts: ['overall-pricing'],
+    icon: '🏷️'
+  },
+  {
+    id: 'company-pricing',
+    label: 'Company Level Pricing',
+    description: 'Vendor product pricing against the outcomes each product is held to',
+    charts: ['company-pricing'],
+    icon: '🏬'
   },
   {
     id: 'b2b-survey',

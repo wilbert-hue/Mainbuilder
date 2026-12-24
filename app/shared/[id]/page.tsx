@@ -10,6 +10,7 @@ import { parseIntelligenceCuts, parseIntelligenceSheet } from '@/lib/intelligenc
 import { reviveBuyerSurvey } from '@/lib/buyer-survey-types'
 import { reviveQuadrantReport } from '@/lib/quadrant-types'
 import { parseTradeTables } from '@/lib/trade-tables'
+import { parseOverallPricingBoard, parseCompanyPricingBoard } from '@/lib/pricing-boards'
 import { isBrandId } from '@/lib/brand'
 import { parseRelatedMarkets, type RelatedMarket } from '@/lib/related-markets'
 import { slugifyDashboardName } from '@/lib/dashboard-slug'
@@ -40,6 +41,8 @@ export default function SharedDashboardPage() {
     setDistributorProposition3Data,
     setRawMaterialSupplierData,
     setPricingAnalysisData,
+    setOverallPricingData,
+    setCompanyPricingData,
     setB2bSurveyData,
     setB2cSurveyData,
     setBuyerSurveyType,
@@ -108,6 +111,9 @@ export default function SharedDashboardPage() {
         // directory of whichever one was read before it.
         setRawMaterialSupplierData(parseIntelligenceSheet(snapshot.rawMaterialSupplierData))
       if (snapshot.pricingAnalysisData) setPricingAnalysisData(snapshot.pricingAnalysisData)
+      // Set either way, so a dashboard without a board does not inherit the last one.
+      setOverallPricingData(parseOverallPricingBoard(snapshot.overallPricingData))
+      setCompanyPricingData(parseCompanyPricingBoard(snapshot.companyPricingData))
 
       // Surveys are set unconditionally (null included) so a dashboard without
       // them never inherits the previously viewed dashboard's reports.

@@ -28,6 +28,8 @@ import { BuyerSurveyView } from '@/components/charts/BuyerSurveyView'
 import { QuadrantView } from '@/components/charts/QuadrantView'
 import { TaxonomyView } from '@/components/charts/TaxonomyView'
 import { PricingAnalysisView } from '@/components/charts/PricingAnalysisView'
+import { OverallPricingView } from '@/components/charts/OverallPricingView'
+import { CompanyPricingView } from '@/components/charts/CompanyPricingView'
 import { TradeDataView } from '@/components/charts/TradeDataView'
 import { InsightsPanel } from '@/components/InsightsPanel'
 import { FilterPresets } from '@/components/filters/FilterPresets'
@@ -66,6 +68,8 @@ type ActiveTab =
   | 'pricing-line'
   | 'pricing-heatmap'
   | 'pricing-table'
+  | 'overall-pricing'
+  | 'company-pricing'
   | 'b2b-survey'
   | 'b2c-survey'
   | 'coherent-quadrant'
@@ -146,6 +150,8 @@ export function DashboardShell({ readOnly = false }: Props) {
     rawMaterialSupplierData,
     intelligenceType,
     pricingAnalysisData,
+    overallPricingData,
+    companyPricingData,
     showDemoNote,
     showDemoQuadrant,
     showDemoB2bSurvey,
@@ -451,6 +457,8 @@ export function DashboardShell({ readOnly = false }: Props) {
     'b2b-survey',
     'b2c-survey',
     'coherent-quadrant',
+    'overall-pricing',
+    'company-pricing',
   ]
 
   const isChartVisible = (chartId: string): boolean => {
@@ -463,6 +471,8 @@ export function DashboardShell({ readOnly = false }: Props) {
     if (chartId === 'b2b-survey' && !hasB2bSurvey) return false
     if (chartId === 'b2c-survey' && !hasB2cSurvey) return false
     if (chartId === 'coherent-quadrant' && !hasQuadrant) return false
+    if (chartId === 'overall-pricing' && !overallPricingData?.rows?.length) return false
+    if (chartId === 'company-pricing' && !companyPricingData?.rows?.length) return false
     return visibleCharts.includes(chartId)
   }
 
@@ -482,6 +492,8 @@ export function DashboardShell({ readOnly = false }: Props) {
     'pricing-multi-line': 'pricing-line',
     'pricing-heatmap': 'pricing-heatmap',
     'pricing-comparison-table': 'pricing-table',
+    'overall-pricing': 'overall-pricing',
+    'company-pricing': 'company-pricing',
     'b2b-survey': 'b2b-survey',
     'b2c-survey': 'b2c-survey',
     'coherent-quadrant': 'coherent-quadrant',
@@ -491,7 +503,13 @@ export function DashboardShell({ readOnly = false }: Props) {
     const first = visibleCharts[0]
     // Survey groups own their tab outright — honour the selection before the
     // market-data fallbacks below, which would otherwise pull focus away.
-    if (first === 'b2b-survey' || first === 'b2c-survey' || first === 'coherent-quadrant') {
+    if (
+      first === 'b2b-survey' ||
+      first === 'b2c-survey' ||
+      first === 'coherent-quadrant' ||
+      first === 'overall-pricing' ||
+      first === 'company-pricing'
+    ) {
       setActiveTab(first)
       return
     }
@@ -854,6 +872,8 @@ export function DashboardShell({ readOnly = false }: Props) {
                     {activeTab === 'pricing-line' && <div id="pricing-line-chart" className="relative"><PricingAnalysisView activeTab="line" /></div>}
                     {activeTab === 'pricing-heatmap' && <div id="pricing-heatmap-chart" className="relative"><PricingAnalysisView activeTab="heatmap" /></div>}
                     {activeTab === 'pricing-table' && <div id="pricing-table-chart" className="relative"><PricingAnalysisView activeTab="table" /></div>}
+                    {activeTab === 'overall-pricing' && <div id="overall-pricing-view" className="relative"><OverallPricingView /></div>}
+                    {activeTab === 'company-pricing' && <div id="company-pricing-view" className="relative"><CompanyPricingView /></div>}
                     {activeTab === 'b2b-survey' && <div id="b2b-survey-view" className="relative"><BuyerSurveyView kind="b2b" /></div>}
                     {activeTab === 'b2c-survey' && <div id="b2c-survey-view" className="relative"><BuyerSurveyView kind="b2c" /></div>}
                     {activeTab === 'coherent-quadrant' && <div id="coherent-quadrant-view" className="relative"><QuadrantView /></div>}
@@ -890,6 +910,8 @@ export function DashboardShell({ readOnly = false }: Props) {
                       </div>
                     )}
                     {isChartVisible('pricing-grouped-bar') && <div className="border-b pb-8 relative"><PricingAnalysisView activeTab="bar" /></div>}
+                    {isChartVisible('overall-pricing') && <div className="border-b pb-8 relative"><OverallPricingView /></div>}
+                    {isChartVisible('company-pricing') && <div className="border-b pb-8 relative"><CompanyPricingView /></div>}
                     {isChartVisible('b2b-survey') && <div className="border-b pb-8 relative"><BuyerSurveyView kind="b2b" /></div>}
                     {isChartVisible('b2c-survey') && <div className="border-b pb-8 relative"><BuyerSurveyView kind="b2c" /></div>}
                     {isChartVisible('coherent-quadrant') && <div className="border-b pb-8 relative"><QuadrantView /></div>}

@@ -8,6 +8,7 @@ import type { BuyerSurveyReport } from './buyer-survey-types'
 import type { QuadrantReport } from './quadrant-types'
 import type { IntelligenceSheetData } from './intelligence-sheet-types'
 import type { TradeTable } from './trade-tables'
+import type { OverallPricingReport, CompanyPricingReport } from './pricing-boards'
 
 interface DashboardStore {
   data: ComparisonData | null
@@ -54,6 +55,10 @@ interface DashboardStore {
   /** Which buyer-survey reports the dashboard should include */
   buyerSurveyType: 'b2b' | 'b2c' | 'both' | null
   pricingAnalysisData: any | null // Store pricing analysis data (similar structure to market data)
+  /** Overall Pricing board: a list price per system type and configuration */
+  overallPricingData: OverallPricingReport | null
+  /** Company Level Pricing board: one price per vendor product, with its outcome targets */
+  companyPricingData: CompanyPricingReport | null
   pricingFilters: FilterState // Pricing analysis filters
   pricingFiltersLoaded: boolean // Track if pricing filters are loaded
   dashboardName: string | null // Custom dashboard name
@@ -131,6 +136,8 @@ interface DashboardStore {
   setQuadrantData: (data: QuadrantReport | null) => void
   setTradeTables: (tables: TradeTable[] | null) => void
   setPricingAnalysisData: (data: any | null) => void
+  setOverallPricingData: (data: OverallPricingReport | null) => void
+  setCompanyPricingData: (data: CompanyPricingReport | null) => void
   updatePricingFilters: (filters: Partial<FilterState>) => void
   resetPricingFilters: () => void
   loadDefaultPricingFilters: () => void
@@ -342,6 +349,8 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
   quadrantData: null,
   tradeTables: null,
   pricingAnalysisData: null,
+  overallPricingData: null,
+  companyPricingData: null,
   pricingFilters: getDefaultPricingFilters(null),
   pricingFiltersLoaded: false,
   dashboardName: null,
@@ -579,6 +588,10 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
   setQuadrantData: (data) => set({ quadrantData: data }),
 
   setTradeTables: (tables) => set({ tradeTables: tables && tables.length ? tables : null }),
+
+  setOverallPricingData: (data) => set({ overallPricingData: data }),
+
+  setCompanyPricingData: (data) => set({ companyPricingData: data }),
 
   setPricingAnalysisData: (data) => {
     console.log('🔧 Store: setPricingAnalysisData called')

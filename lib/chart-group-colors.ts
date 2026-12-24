@@ -32,6 +32,8 @@ const GROUP_COLORS: Record<string, string> = {
   'distributor-intelligence': '#34A0A4',
   'competitive-intelligence': '#168AAD',
   'pricing-analysis': '#1A759F',
+  'overall-pricing': '#168AAD',
+  'company-pricing': '#1E6091',
   'b2b-survey': '#1E6091',
   'b2c-survey': '#1A759F',
   'coherent-quadrant': '#184E77',

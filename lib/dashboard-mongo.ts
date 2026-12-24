@@ -59,6 +59,10 @@ export interface DashboardDocument {
   pricingAnalysisCompressed?: string | null
   /** Object-storage key for pricing blob when offloaded to R2/S3 */
   pricingAnalysisS3Key?: string | null
+  /** Overall Pricing board — list price per system type and configuration */
+  overallPricingData?: unknown
+  /** Company Level Pricing board — one price per vendor product */
+  companyPricingData?: unknown
   /** Which buyer-survey reports this dashboard carries */
   buyerSurveyType?: 'b2b' | 'b2c' | 'both' | null
   /** Parsed B2B buyer-survey report (normalised BuyerSurveyReport shape) */

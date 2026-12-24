@@ -10,6 +10,7 @@ import { cacheSet, cacheInvalidate } from '@/lib/slave-cache'
 import { getPublicAppOrigin } from '@/lib/app-origin'
 import { parseIntelligenceSheet, parseIntelligenceCuts } from '@/lib/intelligence-sheet-types'
 import { parseTradeTables } from '@/lib/trade-tables'
+import { parseOverallPricingBoard, parseCompanyPricingBoard } from '@/lib/pricing-boards'
 import { parseRelatedMarkets } from '@/lib/related-markets'
 import { getPublicMongoErrorMessage } from '@/lib/mongo-errors'
 import { getMongoUri } from '@/lib/mongo-config'
@@ -66,6 +67,9 @@ export async function POST(request: NextRequest) {
 
   // Sheets shown verbatim as their own tabs. Small enough to store inline.
   const tradeTables = parseTradeTables(body.tradeTables)
+  // The two pricing boards are a few hundred rows at most, so they stay inline.
+  const overallPricingData = parseOverallPricingBoard(body.overallPricingData)
+  const companyPricingData = parseCompanyPricingBoard(body.companyPricingData)
 
   // A demo dashboard carries no upload: its market name and toggle are the input.
   const hasDemoReport =
@@ -76,7 +80,7 @@ export async function POST(request: NextRequest) {
     // dashboard offers before its workbook exists, so they are enough to save.
     body.lockedMarketAnalysis === true
 
-  if (!data && !rawIntelligenceData && !pricingAnalysisData && !b2bSurveyData && !b2cSurveyData && !quadrantData && !tradeTables && !hasDemoReport) {
+  if (!data && !rawIntelligenceData && !pricingAnalysisData && !overallPricingData && !companyPricingData && !b2bSurveyData && !b2cSurveyData && !quadrantData && !tradeTables && !hasDemoReport) {
     return NextResponse.json(
       { error: 'No dashboard data provided. Upload at least one data file before generating a link.' },
       { status: 400 }
@@ -132,6 +136,8 @@ export async function POST(request: NextRequest) {
       pricingAnalysisData: pricingPersist.inline,
       pricingAnalysisCompressed: pricingPersist.compressed,
       pricingAnalysisS3Key: pricingPersist.s3Key,
+      overallPricingData,
+      companyPricingData,
       buyerSurveyType: (['b2b', 'b2c', 'both'].includes(body.buyerSurveyType as string)
         ? body.buyerSurveyType
         : null) as 'b2b' | 'b2c' | 'both' | null,
